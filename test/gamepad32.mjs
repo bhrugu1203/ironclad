@@ -53,7 +53,7 @@ function node(id,text){
 }
 const launch=node('runway','Hold W and C together.'),lesson=node('lesson','Tap U in open air.'),coach=node('coach','H')
 const lift=node('lift','Space'),pier=node('visit','G'),tip=node('tip','Aegis field absorbs up to three attacks in 3.2 s.')
-pier.nextElementSibling=node('visit-info','Northstar Pier. Y selects a ride.')
+pier.nextElementSibling=node('visit-info','Coney Pier. Y selects a ride.')
 lift.nextElementSibling=node('lift-info','Tap to lift off.')
 const control=node('open-help','H')
 const hud=new Element('hud')
@@ -264,7 +264,7 @@ assert.equal(coach.textContent,'H')
 assert.equal(control.textContent,'H')
 assert.equal(lift.textContent,'Space')
 assert.equal(pier.textContent,'G')
-assert.equal(pier.nextElementSibling.textContent,'Northstar Pier. Y selects a ride.')
+assert.equal(pier.nextElementSibling.textContent,'Coney Pier. Y selects a ride.')
 assert.equal(observers.size,0)
 
 // Browser-standard profiles take precedence over a raw HID product ID.
