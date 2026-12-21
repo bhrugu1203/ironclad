@@ -1,3 +1,6 @@
+import {instruments,dialogue} from "./src/telemetry"
+import {creditsBody} from "./src/credits"
+import {ionFront} from "./src/aegis/aero.js"
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -165,6 +168,7 @@ let hero = new T.Group(),
   mode = 0,
   speed = 115;
 world.add(hero);
+const front=ionFront(world)
 p.set(0, 300, 310);
 onkeydown = (e) => (keys[e.code] = 1);
 onkeyup = (e) => (keys[e.code] = 0);
@@ -198,6 +202,7 @@ function fly(dt: number) {
       ),
     1 - Math.exp(-dt * (keys.KeyX ? 16 : 4)),
   );
+  if(mode===1&&time<2&&!goal.length()&&!keys.KeyX)v.set(0,0,-28);
   if (keys.KeyX) v.multiplyScalar(0.65);
   let old = p.clone();
   p.addScaledVector(v, dt);
@@ -577,7 +582,8 @@ function start(i: number) {
   foes = [];
   ring.visible = ghost.visible = false;
   p.set(0, 300, 310);
-  v.setScalar(0);
+  v.set(0,0,i===1?-28:0);
+  front.clear();
   yaw = pitch = 0;
   hero.rotation.set(0, 0, 0);
   r.domElement.style.filter = "";
@@ -773,7 +779,7 @@ function home() {
   p.set(0, 252, 670);
   r.domElement.style.filter = "";
   ui.className = "panel";
-  ui.innerHTML = `<small>◢◢ &nbsp; CALDER AEROSPACE &nbsp; / &nbsp; NYC</small><h1>IRONCLAD</h1><div class="tag">M A N H A T T A N &nbsp; / &nbsp; 2 0 4 9</div><div style="height:7vh"></div><button onclick="start(1)">▶ &nbsp; Launch free roam</button><button onclick="start(2)">Campaign &nbsp; / &nbsp; 0${save.story + 1}</button><button onclick="choose()">Game modes</button><button onclick="garage()">Armor garage</button><button onclick="settings()">Settings & controls</button><p>REX CALDER &nbsp; / &nbsp; MK ${marks[s]} • ${names[s]}<br><b>${save.xp} XP &nbsp; + &nbsp; ${save.cash} CR</b></p>`;
+  ui.innerHTML = `<small>◢◢ &nbsp; CALDER AEROSPACE &nbsp; / &nbsp; NYC</small><h1>IRONCLAD</h1><div class="tag">M A N H A T T A N &nbsp; / &nbsp; 2 0 4 9</div><div style="height:7vh"></div><button onclick="start(1)">▶ &nbsp; Launch free roam</button><button onclick="start(2)">Campaign &nbsp; / &nbsp; 0${save.story + 1}</button><button onclick="choose()">Game modes</button><button onclick="garage()">Armor garage</button><button onclick="settings()">Settings & controls</button><button onclick="credits()">Credits</button><p>REX CALDER &nbsp; / &nbsp; MK ${marks[s]} • ${names[s]}<br><b>${save.xp} XP &nbsp; + &nbsp; ${save.cash} CR</b></p>`;
 }
 function choose() {
   panel(
@@ -800,6 +806,7 @@ Object.assign(window, {
   choose,
   garage,
   settings,
+  credits:()=>panel(creditsBody),
   bind: () => {
     binding = true;
     ui.querySelector("button")!.innerText = "Press a key";
@@ -897,13 +904,15 @@ window.ontouchend = (e) => {
   if (k) keys[k] = 0;
 };
 function hud() {
+  const {speed:kmh,altitude,status}=instruments(v,p.y)
+  const {speaker,text}=dialogue(note)
   let target = lock?.g.position || (ring.visible ? ring.position : null),
     q = target?.clone().project(cam) || V(),
     cl = (a: number) => Math.max(6, Math.min(94, a)),
     x = cl(50 + 50 * q.x),
     y = cl(50 - 50 * q.y);
   ui.style.boxShadow = hp < 35 ? "inset 0 0 110px crimson" : "";
-  ui.innerHTML = `<section><b>◢ IRONCLAD / MK ${marks[s]}</b><br>${mode === 2 ? story[save.story] : modes[mode]} • ${time.toFixed(1)} s ${mode === 5 ? "/ 65" : ""}</section><aside>ALT ${Math.round(p.y)} M<br>${Math.round(v.length() * 3.6)} KM/H<br>HP &nbsp; <meter value="${hp}" max="${maxHP}"></meter><br>HEAT <meter value="${heat}" max="100"></meter><br>${charge ? "BEAM " + Math.round(charge * 50) + "%" : special > 0 ? "G / " + special.toFixed(1) : "G / READY"}</aside><footer><svg width="136" height="111" viewBox="0 0 136 111"><path fill="#437181" d="M50 0H70V94H50ZM85 0H136V105H85ZM0 90H38V111H0Z"/><g fill="white" font-size="9"><text x="29" y="42">Manhattan</text><text x="88" y="28">Queens</text><text x="88" y="80">Brooklyn</text><text x="48" y="10">Bronx</text><text y="102">Staten</text></g><circle cx="${60 + p.x / 57}" cy="${46 + p.z / 104}" r="4" fill="cyan"/></svg></footer><div class=aim style="left:${x}%;top:${y}%;color:${lock ? "#ff5262" : target ? "#ffcf68" : "white"}">+</div>${target ? '<div style="position:absolute;left:' + x + "%;top:" + (y + 4) + '%">' + (q.z > 1 ? "TURN • " : "") + Math.round(target.distanceTo(p)) + " m</div>" : ""}${until > t ? "<div class=talk><b>ORA / </b>" + note + "</div>" : ""}${touch ? "<div class=touch>" + ["KeyW", "Space", "KeyC", "ShiftLeft", "Fire", "KeyF", "pause"].map((k, i) => '<span data-k="' + k + '">' + ["▲", "↑", "↓", "»", "◎", "◇", "II"][i] + "</span>").join("") + "</div>" : ""}`;
+  ui.innerHTML = `<section><b>◢ IRONCLAD / MK ${marks[s]}</b><br>${mode === 2 ? story[save.story] : modes[mode]} • ${time.toFixed(1)} s ${mode === 5 ? "/ 65" : ""}</section><aside>ALT ${altitude} M<br><span id="speed">${kmh} KM/H</span> · ${status}<br>HP &nbsp; <meter value="${hp}" max="${maxHP}"></meter><br>HEAT <meter value="${heat}" max="100"></meter><br>${charge ? "BEAM " + Math.round(charge * 50) + "%" : special > 0 ? "G / " + special.toFixed(1) : "G / READY"}</aside><footer><svg width="136" height="111" viewBox="0 0 136 111"><path fill="#437181" d="M50 0H70V94H50ZM85 0H136V105H85ZM0 90H38V111H0Z"/><g fill="white" font-size="9"><text x="29" y="42">Manhattan</text><text x="88" y="28">Queens</text><text x="88" y="80">Brooklyn</text><text x="48" y="10">Bronx</text><text y="102">Staten</text></g><circle cx="${60 + p.x / 57}" cy="${46 + p.z / 104}" r="4" fill="cyan"/></svg></footer><div class=aim style="left:${x}%;top:${y}%;color:${lock ? "#ff5262" : target ? "#ffcf68" : "white"}">+</div>${target ? '<div style="position:absolute;left:' + x + "%;top:" + (y + 4) + '%">' + (q.z > 1 ? "TURN • " : "") + Math.round(target.distanceTo(p)) + " m</div>" : ""}${until > t ? "<div class=talk><b>"+speaker+" / </b>" + text + "</div>" : ""}${touch ? "<div class=touch>" + ["KeyW", "Space", "KeyC", "ShiftLeft", "Fire", "KeyF", "pause"].map((k, i) => '<span data-k="' + k + '">' + ["▲", "↑", "↓", "»", "◎", "◇", "II"][i] + "</span>").join("") + "</div>" : ""}`;
 }
 let boom = false,
   next = 0;
@@ -970,7 +979,9 @@ function update(dt: number) {
   let fog = world.fog as T.FogExp2;
   fog.color.set(p.y < 0 ? 0x075271 : 0xfba58c).multiplyScalar(day);
   fog.density = p.y < 0 ? 0.028 : 0.0006 + 0.00036 * Math.sin(time * 0.04);
+  front.move(dt,p,dir);
   if (v.length() > 340 && !boom) {
+    front.start(ice);
     tone(64);
     say("ORA • There goes the sound barrier.");
   }
