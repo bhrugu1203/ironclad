@@ -1,0 +1,22 @@
+{
+  "name": "ironclad",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/three": "^0.175.0",
+    "playwright": "^1.66.1",
+    "three": "^0.175.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}
