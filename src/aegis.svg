@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="wordmark" viewBox="0 0 470 90" fill="none" stroke="none" role="img" aria-label="IRONCLAD">
+  <title>IRONCLAD</title>
+  <defs>
+    <linearGradient id="titanium" x1="0" x2=".065" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".44" stop-color="#edf6ff"/><stop offset=".45" stop-color="#d5e4f0"/><stop offset="1" stop-color="#96b2ca"/></linearGradient>
+    <linearGradient id="arc" x1="0" x2=".07" y1="0" y2="1"><stop stop-color="#c9fbff"/><stop offset=".44" stop-color="#6ff0ff"/><stop offset=".45" stop-color="#2fd8f2"/><stop offset="1" stop-color="#1495c8"/></linearGradient>
+  </defs>
+  <text x="14" y="82" transform="skewX(-7)" font-family="Display, Impact, 'Arial Narrow', sans-serif" font-weight="800" font-size="92" letter-spacing="1"><tspan fill="url(#arc)">I</tspan><tspan fill="url(#titanium)">RONCLAD</tspan></text>
+</svg>
