@@ -30,7 +30,7 @@ export function optics(renderer){
  const lens=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{contactOn:{value:true},bloomOn:{value:true},cloudsOn:{value:true},cloudTime:{value:0},sunDir:{value:new T.Vector3()},rays:{value:new T.Matrix4()},origin:{value:new T.Vector3()},hazeColor:{value:new T.Color()},atmos:{value:new T.Vector3()},adapt:{value:0},mist:{value:air.target.texture},weather:{value:0},src:{value:main.texture},lights:{value:glow.texture},depth:{value:main.depthTexture},pixel:{value:texel},speedLines:{value:0}},vertexShader:vert,
  fragmentShader:`varying vec2 v;uniform sampler2D src,depth,lights,mist;uniform float weather,adapt,speedLines;uniform bool contactOn,bloomOn,cloudsOn;uniform vec2 pixel;
  uniform mat4 rays;uniform vec3 origin,atmos,hazeColor,sunDir;uniform float cloudTime;
- float zAt(vec2 uv){float z=texture2D(depth,uv).r;return .07/(1.-.99998333*z);}
+ float zAt(vec2 uv){float z=texture2D(depth,uv).r;return .07/(1.-.999995*z);}
  float occ(float z,float s,float range){float h=(z-s)/range;return smoothstep(.015,.14,h)*(1.-smoothstep(.32,1.,h));}
  void main(){
    vec3 c=texture2D(src,v).rgb;

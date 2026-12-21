@@ -16,6 +16,7 @@ https://x.com/mnilax
 
 | Material | Origin and terms |
 |---|---|
+| New York map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), extract from BBBike · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `src/nyc/nyc.bin.gz` is a derived database under the same license |
 | Renderer and 3D utilities | [Three.js](https://github.com/mrdoob/three.js) · MIT |
 | Controls and tabs | [SL UI Library](https://github.com/SLtowl/sl-ui-library) by SLtowl · [MIT](src/sl/LICENSE) · [source revisions](src/sl/receipt.json) |
 | Type | [Oxanium](https://fontsource.org/fonts/oxanium) and [Barlow Condensed](https://fontsource.org/fonts/barlow-condensed) · SIL Open Font License |

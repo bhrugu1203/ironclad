@@ -1,4 +1,5 @@
 import {offshore} from './coast29.js'
+import {inCore} from './nyc/map.js'
 import {salvage29} from './salvage29.js'
 import {paving} from './paving29.js'
 import {streets} from './traffic29.js'
@@ -1557,7 +1558,11 @@ export function createCity(scene) {
     }
     return result
   }
-  function ground(x,z) {return offshore(x,z)?-5:0}
+  // Past the district's own banks the real shoreline takes over.
+  function ground(x,z) {
+    const nyc=scene.userData.nyc
+    return nyc&&!inCore(x,z)?nyc.ground(x,z):offshore(x,z)?-5:0
+  }
   return {streets29,lots,bridges,pavement,parks,ground,walks,roadCut,clearRoadCuts,update,ray,damage,reset,gust,
     get bridgeStats(){return crossing.stats()},
     get fleetStats(){return fleet.stats()},

@@ -1,3 +1,20 @@
+# IRONCLAD
+
+Fly an armored suit across a full-size New York City. **[Play it in your browser](https://bhrugu1203.github.io/ironclad/)**
+
+IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [Mnilax](https://x.com/mnilax), used under the [AEGIS Attribution License](LICENSE). Changes so far:
+
+- About 64,000 buildings, the real street grid, parks, shoreline and bridges of Manhattan and its surroundings, built from map data
+- Landmarks including the Empire State Building, Chrysler Building, One World Trade Center, the Statue of Liberty and five suspension bridges
+- Supersonic flight, a 3,600 m ceiling and a map dial with neighborhood names
+- Fictional Calder Tower in Midtown, with a rooftop landing pad
+
+New York map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Buildings outside the starting district are solid but cannot be destroyed yet.
+
+The original AEGIS documentation follows.
+
+---
+
 <p align="center">
   <a href="https://aegis.mnimiy.com"><img src="docs/media/banner.svg" width="100%" alt="AEGIS. Fly, fight and destroy."></a>
 </p>

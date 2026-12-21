@@ -34,7 +34,7 @@ const V=T.Vector3
 export async function makeView(canvas,video) {
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false})
   const fx=optics(renderer)
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,4200)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,14000)
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.05
   renderer.shadowMap.enabled=true
@@ -103,25 +103,6 @@ export async function makeView(canvas,video) {
     float key(float n){return fract(sin(n*16.8271)*2194.175);}
     vec3 coast(vec3 d,float dusk){
       vec3 color=mix(hazeColor,mix(vec3(.542,.57,.694),vec3(.385,.253,.309),dusk),.27*(1.-storm));
-      vec2 axis=normalize(d.xz+1.e-6);
-      float b=dot(axis,cameraPosition.xz);
-      for(int i=0;i<2;i++){
-        float f=float(i),r=2450.-f*710.;
-        float dist=sqrt(max(0.,b*b+r*r-dot(cameraPosition.xz,cameraPosition.xz)))-b;
-        vec2 point=cameraPosition.xz+axis*dist;
-        float tx=(atan(point.y,point.x)*.15915494+.5)*(479.-f*186.);
-        float id=floor(tx),u=fract(tx);
-        float group=.49+.23*sin(id*.13)+.17*sin(id*.29+1.22)+.083*cos(id*.59);
-        float y=cameraPosition.y+d.y*dist/max(.01,length(d.xz));
-        float n=key(id+f*113.);
-        float h=18.+group*(38.+n*n*n*(262.-95.*f));
-        h+=step(.34,u)*step(u,.59)*step(.81,n)*26.;
-        h*=smoothstep(.0,.034,u)*smoothstep(.0,.034,1.-u);
-        h+=-5.;
-        float mask=(1.-smoothstep(h-1.,h+1.,y))*smoothstep(-15.,-4.,y);
-        vec3 c=mix(vec3(.297,.357,.49),vec3(.228,.143,.205),dusk);
-        color=mix(color,c*(.78+.22*n+.15*step(.77,u)),mask*(.31+.28*f)*smoothstep(530.,1250.,dist)*(1.-.73*mist)*(1.-.73*rain));
-      }
       return color;
     }
   `
@@ -169,12 +150,12 @@ export async function makeView(canvas,video) {
   skybox.renderOrder=-100;scene.add(skybox)
   const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(768,432)
   const reflection=new T.Matrix4(),refStrength={value:0}
-  const water=new T.Mesh(new T.PlaneGeometry(6000,6000), new T.ShaderMaterial({
-    uniforms:{...climate,floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
+  const water=new T.Mesh(new T.PlaneGeometry(64000,64000), new T.ShaderMaterial({
+    uniforms:{...climate,landMask:{value:null},landArea:{value:new T.Vector4(0,0,1,1)},landTiles:{value:null},landTileArea:{value:new T.Vector4(0,0,1,1)},floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
     varying vec3 w;
     void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader:`
-    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront;uniform sampler2D sky,ref;uniform mat4 transform;
+    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront;uniform sampler2D landMask,landTiles;uniform vec4 landArea,landTileArea;uniform sampler2D sky,ref;uniform mat4 transform;
     ${horizon}
     float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);}
@@ -184,6 +165,10 @@ export async function makeView(canvas,video) {
         if(w.y<=0.||travel>floodFront+1.4*noise(w.xz*.19+t*.44))discard;
       }
       vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
+      // Five metres of quay are thinner than one depth step far away.
+      vec2 chart=(w.xz-landArea.xy)*landArea.zw;
+      if(dist>900.&&chart.x>0.&&chart.x<1.&&chart.y>0.&&chart.y<1.&&texture2D(landMask,chart).a>.5
+        &&texture2D(landTiles,(w.xz-landTileArea.xy)*landTileArea.zw).r<.5)discard;
       vec2 p=w.xz;float n=noise(p*vec2(.35,.86)+vec2(t*.27,0.))+noise(p*vec2(1.4,2.8)-vec2(t*.29,0.))*.55;
       vec3 norm=normalize(vec3((noise(p*.36+t*.2)-.5)*.14,1.,(n-.775)*.26));
       // Low passes leave two diverging crests and a short expanding wash.
@@ -211,14 +196,14 @@ export async function makeView(canvas,video) {
       vec3 c=mix(vec3(.014,.085,.115)*(n*.4+.72),env*vec3(.72,.85,1.),.11+.76*pow(1.-max(0.,dot(v,norm)),3.));
       c+=vec3(1.,.61,.28)*pow(clamp(dot(sunDir,d),0.,1.),280.)*3.5*(1.-storm);
       c+=vec3(.51,.78,.85)*fall*(wedge*.79+abs(radial)*.135)*(.33+n*.81);
-      c=mix(c,hazeColor,(1.-exp(-dist*(.00026+.00163*rain+.004*mist)))*.9);
-      if(dist>260.)c=mix(c,coast(-v,dusk),smoothstep(260.,1330.,dist));
+      c=mix(c,hazeColor,(1.-exp(-dist*(.00007+.0005*rain+.0011*mist)))*.9);
+      if(dist>2600.)c=mix(c,coast(-v,dusk),smoothstep(2600.,13000.,dist));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
   }))
-  water.rotation.x=-Math.PI/2;water.position.y=-5.02;scene.add(water)
+  water.frustumCulled=false;water.rotation.x=-Math.PI/2;water.position.y=-5.02;scene.add(water)
   const last=new V(1e5,0,0)
   let ratio=1,renderScale=1,reflections=2,shadowInterval=.079,dirty=true,lastShadow=-Infinity
   function sunset(value){
@@ -255,7 +240,7 @@ export async function makeView(canvas,video) {
   // The river is projected with the matrix that generated the texture.
   // Reuse both together between samples, including on high refresh panels.
   const refEye=new V(),refAngle=new T.Quaternion(),dir=new V(),camUp=new V()
-  let stamp=-Infinity,lastFov=0
+  let stamp=-Infinity,lastFov=0,shoreFade=0
   if(video)configure(video)
   resize();addEventListener('resize',resize)
   function render(time,where,speed=0,turn=0,velocity){
@@ -278,7 +263,9 @@ export async function makeView(canvas,video) {
       last.copy(where);sun.target.position.copy(where);sun.position.copy(where).addScaledVector(lightDir,335)
       renderer.shadowMap.needsUpdate=true;dirty=false
     }
-    refStrength.value=!reflections||scene.userData.inTunnel?0:1-T.MathUtils.smoothstep(Math.abs(where.z),110,225)
+    const nyc=scene.userData.nyc,nearRiver=nyc?nyc.nearWater(where.x,where.z)&&camera.position.y<260:Math.abs(where.z)<170
+    shoreFade=T.MathUtils.clamp(shoreFade+(nearRiver?1:-1)*.03,0,1)
+    refStrength.value=!reflections||scene.userData.inTunnel?0:shoreFade
     if(refStrength.value===0)stamp=-Infinity
     else if(time<stamp||time-stamp>=1/(reflections===2?45:28)||
       camera.position.distanceToSquared(refEye)>2.25||Math.abs(camera.quaternion.dot(refAngle))<.99972||
@@ -289,11 +276,11 @@ export async function makeView(canvas,video) {
       mirror.position.copy(camera.position);mirror.position.y=water.position.y*2-camera.position.y
       dir.y*=-1;camUp.y*=-1
       mirror.up.copy(camUp);mirror.lookAt(dir.add(mirror.position))
-      mirror.fov=camera.fov+4;mirror.aspect=camera.aspect;mirror.near=.1;mirror.far=4300
+      mirror.fov=camera.fov+4;mirror.aspect=camera.aspect;mirror.near=.1;mirror.far=9000
       mirror.updateProjectionMatrix();mirror.updateMatrixWorld()
       reflection.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
       skybox.position.copy(mirror.position)
-      water.visible=false;renderer.setRenderTarget(reflected);renderer.render(scene,mirror);renderer.setRenderTarget(null)
+      water.visible=false;nyc?.mirror(true,where);renderer.setRenderTarget(reflected);renderer.render(scene,mirror);renderer.setRenderTarget(null);nyc?.mirror(false,where)
       skybox.position.copy(camera.position);water.visible=true
     }
     if(scene.userData.rain)scene.userData.rain.render(renderer,camera,skybox,water,where,reflections)
@@ -325,7 +312,7 @@ export async function makeView(canvas,video) {
       fx.warmClouds(scene,camera)
       // KHR finishes program compilation, but VAOs and instance buffers
       // are still lazy. Exercise the launch views offscreen, one per RAF.
-      const probe=new T.PerspectiveCamera(83,1.78,.07,4200)
+      const probe=new T.PerspectiveCamera(83,1.78,.07,14000)
       for(const [x,y,z,fall] of [[deck.x,deck.top+2,deck.spawnZ+3,0],[deck.x,deck.top+3,deck.exit,-12],[0,9,306,-4]]){
         await next()
         if(!active())break
@@ -370,5 +357,11 @@ export async function makeView(canvas,video) {
       renderer.setRenderTarget(target)
     }
   }
-  return {scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}}}
+  function chart(nyc,limits){
+    const u=water.material.uniforms
+    scene.userData.nyc=nyc
+    u.landMask.value=nyc.landMask;u.landArea.value.set(limits.x0,limits.z0,1/(limits.x1-limits.x0),1/(limits.z1-limits.z0))
+    u.landTiles.value=nyc.uniforms.nycTiles.value;u.landTileArea.value=nyc.uniforms.nycTileArea.value
+  }
+  return {chart,scene,camera,renderer,render,configure,sunset,warm,primePark,weather,get dusk(){return dusk.value===1},showcase:hall=>fx.render(hall,camera),shadow:()=>dirty=true,scale(s){if(s!==ratio){ratio=s;resize()}}}
 }

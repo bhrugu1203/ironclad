@@ -50,15 +50,15 @@ export function stratus(depth){
     uniform vec3 origin,sunDir;uniform float clock,dusk,storm,rain,mist;
     void main(){
       gl_FragColor=vec4(0.);
-      float z=.07/(1.-.99998333*texture2D(depth,v).r);
+      float z=.07/(1.-.999995*texture2D(depth,v).r);
       if(z<21.)return;
       float m=length(dir);
       vec3 ray=dir/m;
       float dy=abs(ray.y)<.0001?.0001:ray.y;
-      float lift=28.*(1.-storm)-mist*21.;
+      float lift=560.+60.*(1.-storm)-mist*300.;
       vec2 range=(vec2(61.,165.)+lift-origin.y)/dy;
       float t0=max(15.,min(range.x,range.y));
-      float t1=min(min(820.,z*m),max(range.x,range.y));
+      float t1=min(min(5200.,z*m),max(range.x,range.y));
       if(t1<=t0)return;
       float stepLen=(t1-t0)/22.;
       float offset=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -81,7 +81,7 @@ export function stratus(depth){
           float noise=texture(clouds,uvw*3.23+vec3(.11,.23,.44)).r;
           float d=smoothstep(.51,.705,.78*s+.22*noise-.135*(1.-layer)+storm*.132);
           if(d>.003){
-            float a=1.-exp(-.047*d*stepLen*layer*smoothstep(16.,81.,t)*(1.-smoothstep(545.,820.,t)));
+            float a=1.-exp(-.047*d*stepLen*layer*smoothstep(16.,81.,t)*(1.-smoothstep(2600.,5200.,t)));
             float illumination=clamp(.64+1.87*(s-texture(clouds,uvw+sunDir*vec3(.092,.162,.083)).r)-.41*d,.05,.97);
             sum.rgb+=(1.-sum.a)*a*mix(shade,light,illumination);
             sum.a+=(1.-sum.a)*a;

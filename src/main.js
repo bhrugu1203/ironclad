@@ -1,4 +1,6 @@
-import {CEILING} from './altitude36.js'
+import {LIMITS,inCore} from './nyc/map.js'
+import {decodeMap,newYork} from './nyc/city.js'
+import {radar} from './nyc/radar.js'
 import {touch33} from './touch33.js'
 import {carrier33} from './carrier33.js'
 import {deck33} from './deck33.js'
@@ -35,15 +37,20 @@ import {createCrowd} from './pedestrians.js'
 const V=T.Vector3,clamp=T.MathUtils.clamp,by=id=>document.getElementById(id)
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k))
 const up=new V(0,1,0),down=new V(0,-1,0)
+const SKY=3600
 const canvas=by('game')
 import {suits} from './suits.js'
 import {pilotActions} from './pilot-actions.js'
 async function launch(){
  const model=readOptions()
- const [view]=await Promise.all([makeView(canvas,model.video),prepare19()])
+ const [view,chart]=await Promise.all([makeView(canvas,model.video),decodeMap(),prepare19()])
  const {scene,camera}=view
  const city=createCity(scene),blocks=createBuildings(scene,city.lots),hero=createHero(scene)
  view.weather.city(city,blocks)
+ const nyc=newYork(scene,chart);view.chart(nyc,LIMITS)
+ const chartDial=radar(nyc,by('hud'))
+ // Sustained straight boost climbs past Mach 1. The streets cap it.
+ let rush=0,rushTime=0,sonic=false
  const port=harbor(scene)
  const works30=works(scene)
  const land=terrain(scene,city)
@@ -217,6 +224,8 @@ async function launch(){
    hit=works30.ray(o,d,hit?.distance??max,r)??hit
    const road=city.ray?.(o,d,hit?.distance??max,r,body)
    if(road&&(!hit||road.distance<hit.distance))hit=road
+   const tower=nyc.ray(o,d,hit?.distance??max,r)
+   if(tower&&(!hit||tower.distance<hit.distance))hit=tower
    const vessel=port.ray(o,d,hit?.distance??max,r)
    if(vessel&&(!hit||vessel.distance<hit.distance))hit=vessel
    const ride=pier.ray(o,d,hit?.distance??max,r)
@@ -287,7 +296,7 @@ async function launch(){
    return n+extra
  }
  function clearMotion(){
-   acro.reset();boostLift=flightAngle=roofTone=0
+   acro.reset();boostLift=flightAngle=roofTone=0;rush=rushTime=0;sonic=false
    wingCarry=false;launchAssist=false;tracking=opening=0
    preload=brace=braceTimer=0;lastGust=-20;sprint=stutter=orbit=orbitHold=ramTargetCD=0;winding=queuedShot=false
    pos.copy(home);vel.set(0,0,0);yaw=0;pitch=-.066;turn=0;bank=0;boost=0
@@ -761,7 +770,16 @@ async function launch(){
    aero.trim(dt,!forward&&!climb&&!side&&!burning&&!lmb&&!rmb&&!actions.busy,skid,vel,lateral,heading,flying&&!diving)
    if(!wasBoost&&burning&&!aero.dash&&opening<.6)aero.ignition(pos,heading,vel,suit?kit.color:null)
    wasBoost=burning
-   power=clamp(power+(burning?-kit.charge:.245)*dt,0,1)
+   const straight=burning&&forward>0&&!side&&!gear.latched&&!acro.name&&!actions.busy&&!invasion.active&&!course.active
+   rushTime=straight?rushTime+dt:0
+   const headroom=2.2+5.2*T.MathUtils.smoothstep(pos.y-Math.max(0,land.ground(pos.x,pos.z)),90,420)
+   rush=damp(rush,rushTime>1.4?1:0,rushTime>1.4?.75:2.6,dt)
+   power=clamp(power+(burning?-kit.charge*(1-.92*rush):.245)*dt,0,1)
+   const mach=vel.length()/343
+   if(!sonic&&mach>1){
+     sonic=true;fx.wave(eye(),26);shake=Math.max(shake,.24);glare=Math.max(glare,.22)
+     sound.impact(true);notify('Mach 1',1.6);alarm(pos,60)
+   }else if(mach<.86)sonic=false
    if(suit===1&&flying&&!burning&&vel.length()>32)power=Math.min(1,power+.44*dt)
    if(power===0)lockedOut=true
    if(power>.28)lockedOut=false
@@ -771,7 +789,7 @@ async function launch(){
    let dest=direction(yaw,flying?pitch:0).multiplyScalar(forward).addScaledVector(lateral,side*.96)
    if(flying)dest.y+=climb*.93
    if(dest.lengthSq()>1)dest.normalize()
-   const speed=flying?(burning?kit.boost:kit.cruise):(fast?kit.sprint:kit.run)*(forward<0?.72:1)
+   const speed=flying?(burning?kit.boost*(1+(headroom-1)*rush):kit.cruise):(fast?kit.sprint:kit.run)*(forward<0?.72:1)
    dest.multiplyScalar(speed)
    // Spread wings conserve forward speed. A turn, brake, landing or losing
    // forward input lets the pilot stop normally. No thrust is added at rest.
@@ -884,9 +902,9 @@ async function launch(){
      if(land.ground.isWater(pos.x,pos.z)){pos.y=Math.max(pos.y,floor+.2);flying=true}
      else if(climb<=0||rolling||preload>0){flying=false;landed=true}
    }
-   if(pos.y>CEILING){pos.y=CEILING;vel.y=Math.min(0,vel.y)}
-   if(Math.abs(pos.x)>895||pos.z>895||pos.z< -1311){
-     pos.x=clamp(pos.x,-895,895);pos.z=clamp(pos.z,-1311,895)
+   if(pos.y>SKY){pos.y=SKY;vel.y=Math.min(0,vel.y)}
+   if(pos.x<LIMITS.x0+700||pos.x>LIMITS.x1-700||pos.z<LIMITS.z0+700||pos.z>LIMITS.z1-700){
+     pos.x=clamp(pos.x,LIMITS.x0+700,LIMITS.x1-700);pos.z=clamp(pos.z,LIMITS.z0+700,LIMITS.z1-700)
      notify('City limits   /   R to return',1.4)
    }
    aim=damp(aim,+rmb,13,dt)
@@ -1059,7 +1077,7 @@ async function launch(){
      // lens as the feet clear the deck or the player aims.
      const runwayLens=pushIn*(1-aim)*(1-orbit)
      const tunnel=launchChase*(1-aim)*(1-orbit)*(1-fire)
-     const desired=61-2.79*tunnel-8.95*runwayLens-4*glide+5.8*aero.front.gain-8*plantView-6*tracking+8*opening+boost*10-aim*14+fight*3-core*7+aero.drift*6+Math.sin(aero.flip*.5)**2*6+Math.min(3,vel.length()*.066)
+     const desired=61-2.79*tunnel-8.95*runwayLens-4*glide+5.8*aero.front.gain-8*plantView-6*tracking+8*opening+boost*10-aim*14+fight*3-core*7+aero.drift*6+Math.sin(aero.flip*.5)**2*6+Math.min(3,vel.length()*.066)+13*rush
      camera.fov=damp(camera.fov,desired,6,dt)
      const chase=boost*(1-tracking)*(1-aim)*(1-orbit)
      camDist=damp(camDist,4.4+1.17*tunnel+.39*opening+1.49*sweepView+.47*rollView-.493*glidePose-.97*hoverView-1.82*glide-.873*chase-1.19*tracking-.424*pushIn-.45*boost-1.45*aim+fight*.75+core*.48+(actions.holding?1.18:0)+Math.min(.95,vel.length()*.022)*(1-tracking),6,dt)
@@ -1226,7 +1244,7 @@ async function launch(){
    setText(by('burst').lastElementChild,shockCD>0?shockCD.toFixed(1):'Q')
    by('rift').classList.toggle('hot',!!rupture)
    setText(by('rift').lastElementChild,ruptureCD>0?ruptureCD.toFixed(1):'X')
-   scene.userData.speedLines=boost*boost;by('flash').style.opacity=glare
+   scene.userData.speedLines=boost*boost*(1+.6*rush);chartDial.update(dt,pos,yaw,null);by('flash').style.opacity=glare
    by('reticle').style.opacity=String((1-plantView)*(1-orbit)*(1-tracking*(1-Math.max(aim,fire))))
    by('reticle').style.transform='translate(-50%,-50%) scale('+(1-.34*aim)+')'
  }
@@ -1258,6 +1276,7 @@ async function launch(){
    return view.warm?.(hero.root,()=>mode==='home',deck,
      ()=>touch.enabled?[]:[deckFight.preflight(),...invasion.prepare()])
  }
+ await nyc.prepare(home)
  if(!stepping)preflight()
  by('start').disabled=false;by('start').firstElementChild.textContent='Free flight'
  document.body.dataset.mode=mode
@@ -1357,13 +1376,14 @@ async function launch(){
      stats.update(dt,flying,landed,port.carry)
      debris.update(dt,camera)
      sound.update(flying,vel.length(),boost,mode==='play',{spill:works30.flood.open?Math.max(0,1-Math.hypot(pos.x-858,pos.z+1116)/260):0,laser:rmb&&suit!==26&&actions.canFire,pulse:lmb&&!rmb&&actions.canFire,flame:actions.state.action==='flame',stride:hero.stridePhase,drift:aero.drift,dive:+diving,roll:aero.roll,turn,grounded:landed,suit,altitude:pos.y,action:actions.state.action,vertical:vel.y,charge:Math.max(deckLoad,Math.min(1,preload/.105)),cover:roofTone,glide:wingCarry,runway:launchAssist&&pressed('ShiftLeft','ShiftRight')&&pressed('KeyW')})
+     nyc.update(dt,pos)
      view.render(time,pos,Math.min(1,vel.length()/110),turn,vel)
    }
    if(!stepping)requestAnimationFrame(frame)
  }
  addEventListener('resize',()=>{if(mode==='pause')view.render(time,pos)})
- if(DEBUG)window.pilot={preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
-  look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
+ if(DEBUG)window.pilot={nyc,preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
+  look(a,b){yaw=a;pitch=b}, setFly(v){flying=v},state:()=>({mode,rush,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }
 launch()
