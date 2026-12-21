@@ -10,6 +10,7 @@ IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [M
 - Fictional Calder Tower in Midtown, with a rooftop landing pad
 - 27 redesigned and renamed suits. They share the same basic moves, and each has one signature power of its own
 - Endless patrol squads that grow in number, health and speed, with a boss every fifth wave
+- Its own look: New York street-sign menus and helmet display, a new wordmark, and a hangar over the Manhattan skyline
 - A new keyboard layout that can be remapped in Settings
 
 ## Controls

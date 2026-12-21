@@ -35,8 +35,8 @@ export function radar(nyc,host){
       clock=.09
       const S=canvas.width,h=S/2,span=pos.y>500?2600:900,k=h/span
       c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.save()
-      c.beginPath();c.arc(h,h,h-3,0,7);c.clip()
-      c.fillStyle='#0e2a3d';c.fillRect(0,0,S,S)
+      c.beginPath();c.roundRect(3,3,S-6,S-6,18);c.clip()
+      c.fillStyle='#1c1b19';c.fillRect(0,0,S,S)
       c.translate(h,h);c.rotate(yaw);c.scale(k,k);c.translate(-pos.x,-pos.z)
       c.globalAlpha=.86
       // Draw only the part of the chart under the dial.
@@ -49,12 +49,12 @@ export function radar(nyc,host){
         const l=Math.hypot(u,v),m=h-16;if(l>m){u*=m/l;v*=m/l}
         c.fillStyle=color;c.beginPath();c.moveTo(u,v-size);c.lineTo(u+size,v);c.lineTo(u,v+size);c.lineTo(u-size,v);c.fill()
       }
-      pin(tower[0],tower[1],'#7be9ff',9)
-      if(goal)pin(goal.x,goal.z,'#ffb347',10)
+      pin(tower[0],tower[1],'#ff4a2b',11)
+      if(goal)pin(goal.x,goal.z,'#ffc629',11)
       c.fillStyle='#fff';c.strokeStyle='#04121d';c.lineWidth=3
       c.beginPath();c.moveTo(0,-15);c.lineTo(10,11);c.lineTo(0,5);c.lineTo(-10,11);c.closePath();c.stroke();c.fill()
       c.restore()
-      c.strokeStyle='rgba(160,235,255,.75)';c.lineWidth=3;c.beginPath();c.arc(h,h,h-3,0,7);c.stroke()
+      c.strokeStyle='#f4efe6';c.lineWidth=5;c.beginPath();c.roundRect(3,3,S-6,S-6,18);c.stroke()
       const place=where(pos.x,pos.z,nyc.isWater(pos.x,pos.z))
       if(area.textContent!==place.area)area.textContent=place.area
       const second=place.area===place.borough?'New York':place.borough

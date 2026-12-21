@@ -7,8 +7,8 @@ export function embedFonts(css) {
     const file = new URL(name + '/files/' + name + '-latin-' + weight + '-normal.woff2', fontRoot)
     return 'data:font/woff2;base64,' + readFileSync(file).toString('base64')
   }
-  return css.replace('UI_FONT', font('oxanium', 600))
-            .replace('DISPLAY_FONT', font('barlow-condensed', 800))
+  return css.replace('UI_FONT', font('archivo', 600))
+            .replace('DISPLAY_FONT', font('archivo-narrow', 700))
 }
 
 export function fontLicense(name) {

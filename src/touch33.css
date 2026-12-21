@@ -21,51 +21,51 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
 #touch33 button{
  pointer-events:auto;position:relative;width:var(--ts);height:var(--ts);
  flex-direction:column;gap:3px;padding:0;
- background:linear-gradient(145deg,#19344bcc,#091320be 68%);
- color:#f3fbff;border:1px solid #b1dbf978;border-radius:32%;
- box-shadow:inset 0 1px #fff2,inset 0 -3px 7px #03112942,0 3px 9px #00102a33;
+ background:linear-gradient(145deg,#36322ecc,#161513be 68%);
+ color:#fbfaf7;border:1px solid #b5e4d478;border-radius:32%;
+ box-shadow:inset 0 1px #ffffff22,inset 0 -3px 7px #18161442,0 3px 9px #17151333;
  text-transform:uppercase;letter-spacing:.045em;font:600 clamp(8px,2.1vmin,10px)/1 Type,sans-serif;
- font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #010817;
+ font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0d0c0b;
  transition:transform 90ms
 }
-#touch33 svg{width:44%;height:44%;color:#b4edff;pointer-events:none}
+#touch33 svg{width:44%;height:44%;color:#bce6d8;pointer-events:none}
 #touch33 [data-touch="Pause"]{
  position:absolute;right:0;top:0;width:var(--edge);height:var(--edge);border-radius:50%
 }
 #touch33 [data-touch="Pause"] svg{stroke-width:3.5;width:52%;height:52%}
 #touch33 [data-touch="Pause"] span{display:none}
 #touch33 [data-touch="Signature"]{
- position:absolute;right:0;bottom:calc(var(--ts)*3 + var(--tg)*4);border-radius:50%;border-color:#ffd98a;
- background:linear-gradient(145deg,#7a5116d9,#2b1a0be0)
+ position:absolute;right:0;bottom:calc(var(--ts)*3 + var(--tg)*4);border-radius:50%;border-color:#ff613d;
+ background:linear-gradient(145deg,#703320d9,#28140ee0)
 }
-#touch33 [data-touch="Signature"] svg{color:#ffdf94}
-#touch33 [data-touch^="@"]{background:linear-gradient(135deg,#244561de,#0c233add);border-color:#9bdffc9e}
+#touch33 [data-touch="Signature"] svg{color:#ff613d}
+#touch33 [data-touch^="@"]{background:linear-gradient(135deg,#47433ede,#272320dd);border-color:#a8dfcd9e}
 #touch33 :is([data-touch="Fire"],[data-touch="Laser"]){
- border-radius:50%;border-color:#ffdb91ba;background:linear-gradient(135deg,#5b402bd6,#211921de);
- box-shadow:0 0 0 2px #1c223756,inset 0 0 0 3px #ffcd7216
+ border-radius:50%;border-color:#ff613dba;background:linear-gradient(135deg,#563930d6,#211921de);
+ box-shadow:0 0 0 2px #2c2a2756,inset 0 0 0 3px #ff613d16
 }
-#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"]) svg{color:#ffd78a}
-#touch33 [data-bank="skills"] :is([data-touch="Digit5"],[data-touch="Digit6"]) svg{color:#80eeff}
+#touch33 :is([data-touch="Fire"],[data-touch="Laser"],[data-touch="ShiftLeft"],[data-bank="skills"] [data-meter$="Skill"]) svg{color:#ff613d}
+#touch33 [data-bank="skills"] :is([data-touch="Digit5"],[data-touch="Digit6"]) svg{color:#97d9c3}
 #touch33 button.charged,#touch33 button.held{
- background:linear-gradient(145deg,#17617c,#086582df);color:white;border-color:#ccf7ff;
- box-shadow:0 0 14px #41c5fa77,inset 0 0 0 2px #baf5ff30
+ background:linear-gradient(145deg,#514a42,#4c453edf);color:white;border-color:#eee9dd;
+ box-shadow:0 0 14px #67c7a777,inset 0 0 0 2px #e9e1d030
 }
 #touch33 button.held{transform:scale(.94)}
 #stick33{
  position:fixed;width:clamp(82px,24vmin,124px);aspect-ratio:1;transform:translate(-50%,-50%);
- background:radial-gradient(circle,#9be8ff42 0 7%,#0b213280 9% 62%,#7cdaff38 64% 66%,#12243c70 68%);
- border:1px solid #cff2ffbe;border-radius:50%;display:grid;place-items:center
+ background:radial-gradient(circle,#aae0ce42 0 7%,#221f1b80 9% 62%,#94d8c138 64% 66%,#2a272470 68%);
+ border:1px solid #efeadfbe;border-radius:50%;display:grid;place-items:center
 }
 #stick33:before{
  content:"";position:absolute;top:-11%;width:13%;height:13%;border:solid var(--cyan);
  border-width:3px 3px 0 0;transform:rotate(-45deg)
 }
 #stick33 i{
- display:block;width:42%;aspect-ratio:1;border-radius:50%;border:2px solid #e6fbffde;
- background:radial-gradient(circle,#86ddffd0,#368ebaad);box-shadow:0 0 18px #76dafa64;will-change:transform
+ display:block;width:42%;aspect-ratio:1;border-radius:50%;border:2px solid #f7f4eede;
+ background:radial-gradient(circle,#9bdac5d0,#83796dad);box-shadow:0 0 18px #8dd5bd64;will-change:transform
 }
-#stick33.boost{border-color:var(--gold);box-shadow:0 0 14px #ffb44777}
-#stick33.boost i{background:var(--gold);border-color:#fff1bb}
+#stick33.boost{border-color:var(--gold);box-shadow:0 0 14px #ff613d77}
+#stick33.boost i{background:var(--gold);border-color:#ff613d}
 #stick33.boost:before{border-color:var(--gold)}
 
 /* Leave the stock equipment ribbon in the DOM for live cooldown values. */
@@ -86,7 +86,7 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
 .touch33 #hud .track{height:4px;margin-top:3px}
 .touch33 #ride:not([hidden]){
  pointer-events:auto;z-index:7;bottom:calc(var(--tb) + 5px);
- gap:8px;padding:0 12px;border:1px solid #ffbd52aa;font-size:12px;max-width:90vw;
+ gap:8px;padding:0 12px;border:1px solid #ff613daa;font-size:12px;max-width:90vw;
  white-space:normal;color:var(--gold);min-height:44px
 }
 .touch33 #rideChoice:not([hidden]){min-height:42px}
@@ -128,7 +128,7 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
  height:var(--tu);width:100%;font-size:clamp(14px,4vmin,22px)
 }
 .touch33 #menu .intro #hangarSwitch #gallery .button-label{display:block}
-.touch33 #menu .picker{filter:drop-shadow(0 2px 6px #000);text-shadow:0 1px 4px #001124}
+.touch33 #menu .picker{filter:drop-shadow(0 2px 6px #000000);text-shadow:0 1px 4px #141210}
 .touch33 #menu .picker strong{font-size:clamp(20px,4vmin,30px);margin:2px 0}
 .touch33.overview #menu .intro{inset:var(--tt) auto auto var(--tl)}
 .touch33.overview #menu .intro #hangarSwitch{width:clamp(100px,18vw,164px)}
@@ -189,13 +189,13 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
 #touchHelp33{
  width:min(92vw,490px);max-height:calc(100dvh - var(--tt) - var(--tb) - 16px);
  padding:clamp(16px,5vmin,32px);border:1px solid var(--line);border-radius:18px;
- background:var(--panel);color:#eaf6ff;overscroll-behavior:contain
+ background:var(--panel);color:#f8f6f1;overscroll-behavior:contain
 }
-#touchHelp33::backdrop{background:#010916b8}
+#touchHelp33::backdrop{background:#0d0c0ab8}
 #touchHelp33 h2{font-size:28px;letter-spacing:.03em;margin:4px 0 15px}
-#touchHelp33 p{font-size:14px;line-height:1.45;color:#d0e3f2}
+#touchHelp33 p{font-size:14px;line-height:1.45;color:#ece5d6}
 #touchHelp33 b{color:var(--amber)}
-#touchHelp33 button{background:#122c44;border:1px solid var(--line);border-radius:9px;min-height:40px}
+#touchHelp33 button{background:#2f2b27;border:1px solid var(--line);border-radius:9px;min-height:40px}
 #touchHelp33 button:first-child{float:right;width:40px}
 #touchHelp33 button:last-child{padding:0 15px;gap:8px;font-size:14px;color:var(--ice)}
 

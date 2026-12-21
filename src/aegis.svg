@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="wordmark" viewBox="0 0 470 90" fill="none" stroke="none" role="img" aria-label="IRONCLAD">
+<svg xmlns="http://www.w3.org/2000/svg" class="wordmark" viewBox="0 0 486 84" fill="none" stroke="none" role="img" aria-label="IRONCLAD">
   <title>IRONCLAD</title>
-  <defs>
-    <linearGradient id="titanium" x1="0" x2=".065" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".44" stop-color="#edf6ff"/><stop offset=".45" stop-color="#d5e4f0"/><stop offset="1" stop-color="#96b2ca"/></linearGradient>
-    <linearGradient id="arc" x1="0" x2=".07" y1="0" y2="1"><stop stop-color="#c9fbff"/><stop offset=".44" stop-color="#6ff0ff"/><stop offset=".45" stop-color="#2fd8f2"/><stop offset="1" stop-color="#1495c8"/></linearGradient>
-  </defs>
-  <text x="14" y="82" transform="skewX(-7)" font-family="Display, Impact, 'Arial Narrow', sans-serif" font-weight="800" font-size="92" letter-spacing="1"><tspan fill="url(#arc)">I</tspan><tspan fill="url(#titanium)">RONCLAD</tspan></text>
+  <defs><mask id="visor"><path fill="#fff" d="M0 0H486V84H0Z"/><path fill="#000" d="M0 25H486V31H0Z"/></mask></defs>
+  <path fill="#f4efe6" fill-rule="evenodd" mask="url(#visor)" d="M0 0L20 0L20 84L0 84ZM28 0L76 0L88 12L88 42L80 51L90 84L69 84L60 55L48 55L48 84L28 84ZM48 18L64 18L68 22L68 34L64 38L48 38ZM110 0L146 0L158 12L158 72L146 84L110 84L98 72L98 12ZM118 18L138 18L138 66L118 66ZM166 0L186 0L207 45L207 0L227 0L227 84L208 84L186 38L186 84L166 84ZM247 0L282 0L294 12L294 32L274 32L274 18L255 18L255 66L274 66L274 54L294 54L294 72L282 84L247 84L235 72L235 12ZM302 0L322 0L322 66L349 66L349 84L302 84ZM374 0L398 0L418 84L397 84L394 69L378 69L375 84L354 84ZM386 24L391 53L381 53ZM426 0L472 0L486 14L486 70L472 84L426 84ZM446 18L462 18L466 22L466 62L462 66L446 66Z"/>
+  <path fill="#ff4a2b" d="M98 25H158V31H98Z"/>
 </svg>

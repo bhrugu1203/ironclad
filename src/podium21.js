@@ -14,14 +14,14 @@ export function makePodium(hall,suits,fixture,metal,shadow){
   hall.add(base)
   base.add(crown)
   const accent=new T.MeshBasicMaterial({color:0xffffff})
-  const shade=new T.MeshStandardMaterial({color:0x273341,metalness:.76,roughness:.27})
+  const shade=new T.MeshStandardMaterial({color:0x35302b,metalness:.76,roughness:.27})
   const trim=new T.MeshBasicMaterial({color:0xffffff})
   const tracks=suits.map((kit,i)=>{
-    const col=new T.Color(i===0?0xffa338:kit.color)
+    const col=new T.Color(i===0?0xff5a34:kit.color)
     col.offsetHSL(0,.14,-.066)
     return col
   })
-  const steel=new T.MeshStandardMaterial({color:0x8293a5,metalness:.86,roughness:.216})
+  const steel=new T.MeshStandardMaterial({color:0x9c9184,metalness:.86,roughness:.216})
   const arc=(mat,r,section,from,length,y=0,vertical=false,steps=32)=>{
     const g=new T.TorusGeometry(r,section,6,steps,length)
     g.rotateZ(from)
@@ -195,7 +195,7 @@ export function makePodium(hall,suits,fixture,metal,shadow){
     if(init)target=0
   }
   select(0,true)
-  const ground=new T.Color(0x69caff),warm=new T.Color(0xff8448)
+  const ground=new T.Color(0xffb27a),warm=new T.Color(0xff8448)
   const spindle=new T.Color()
   function update(dt,overview,zoom,ratio,short,deckY,under,rim,hero){
     const fixed=reduced?.matches
@@ -210,7 +210,7 @@ export function makePodium(hall,suits,fixture,metal,shadow){
     signal.copy(tint)
     accent.color.copy(tint).multiplyScalar(2.6+travel*1.9)
     trim.color.copy(tint).lerp(ground,.07).multiplyScalar(1.34+.16*sin(turn*2.7)+travel*2.3)
-    shade.color.copy(spindle.setHex(0x1d2634)).lerp(tint,.21)
+    shade.color.copy(spindle.setHex(0x2a2521)).lerp(tint,.21)
     const rise=overview*(.273+.028*pressure)-travel*.154+.041*snap
     const fit=short?clamp(ratio/.47,.74,1):clamp(ratio*.49,.53,.94)
     const width=lerp(1,fit,overview)

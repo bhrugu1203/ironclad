@@ -88,24 +88,59 @@ function plaque(i,name,color,plate){
   mesh.paint=(on,compact)=>{
     if(on===selected&&compact===condensed)return
     selected=on;condensed=compact
-    g.fillStyle=on?'#ffc560':'#06101b';g.fillRect(0,0,512,104)
+    g.fillStyle=on?'#f4efe6':'#0f0e0d';g.fillRect(0,0,512,104)
     g.fillStyle=line;g.fillRect(0,0,8,104)
     if(!compact){
-      g.fillStyle=on?'#5c3612':'#afc3d1';g.font='600 51px monospace';g.fillText(String(i+1).padStart(2,'0'),35,71)
-      g.fillStyle=on?'#bf7822':'#4b6379';g.fillRect(125,22,3,61)
+      g.fillStyle=on?'#d8381b':'#b9b1a5';g.font='600 51px monospace';g.fillText(String(i+1).padStart(2,'0'),35,71)
+      g.fillStyle=on?'#c9c2b6':'#5a534b';g.fillRect(125,22,3,61)
     }
-    g.fillStyle=on?'#29170c':'#f0f8ff'
+    g.fillStyle=on?'#141312':'#f4efe6'
     if(compact){
-      g.font='bold 74px Arial';g.textAlign='center'
+      g.font='800 74px Type,Arial';g.textAlign='center'
       g.fillText(name.toUpperCase(),259,80,463)
       g.textAlign='left'
     }else{
-      g.font='bold 55px Arial'
+      g.font='800 55px Type,Arial'
       g.fillText(name.toUpperCase(),153,71,338)
     }
     map.needsUpdate=true
   }
   mesh.position.set(0,-.153,.951)
+  return mesh
+}
+// The workshop's great arched window, with Manhattan at blue hour behind it.
+function skyline(){
+  const mesh=new T.Mesh(new T.PlaneGeometry(7.1,8.2),new T.ShaderMaterial({
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;
+    float h(float n){return fract(sin(n*91.7)*4375.5);}
+    float h2(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*4375.5);}
+    void main(){
+      float R=3.4,spring=.65;vec2 q=vec2(p.x,p.y-spring);
+      float d=q.y>0.?length(q)-R:abs(q.x)-R;
+      if(d>.12)discard;
+      float y=p.y+4.1;
+      vec3 c=mix(vec3(1.05,.42,.2),vec3(.2,.17,.3),smoothstep(.8,3.8,y));
+      c=mix(c,vec3(.03,.045,.1),smoothstep(3.2,7.6,y));
+      for(int i=0;i<3;i++){
+        float f=float(i),w=.62-.13*f,n=floor(p.x/w+f*7.3),u=fract(p.x/w+f*7.3);
+        float t=1.1+h(n+f*31.)*(3.3-.75*f)+(1.-abs(p.x)/3.6)*.7;
+        float edge=.04+.1*h(n*3.1+f),step1=t*.8;
+        bool in1=y<step1&&u>edge&&u<1.-edge,in2=y<t&&u>edge+.16&&u<.84-edge,spire=h(n*5.+f)>.6&&abs(u-.5)<.025&&y<t+.5;
+        if(in1||in2||spire){
+          vec2 k=vec2(floor(u*w/.045),floor(y/.062));
+          float lit=step(.74+.12*h(n*2.+f),h2(k+n*17.+f*5.))*(.35+.65*h2(k*1.7+f))*step(.3,fract(y/.062))*step(.25,fract(u*w/.045));
+          c=mix(vec3(.075,.05,.06),vec3(.025,.022,.032),f*.5)+(spire&&!in2?0.:lit)*vec3(1.1,.72,.36)*(.35+.25*f);
+        }
+      }
+      float bar=step(abs(abs(p.x)-1.13),.035)+step(abs(q.y),.05)+step(abs(q.y+2.1),.035);
+      if(q.y>0.){float a=atan(q.y,q.x)/3.14159*7.;bar=step(abs(fract(a)-.5),.014*7./max(.7,length(q)))*step(1.2,length(q))+step(abs(length(q)-1.2),.035)+step(q.y,.05);}
+      if(bar>.5||d>-.05)c=vec3(.03,.026,.022);
+      if(d>.05)c=vec3(.16,.33,.28);
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`}))
+  mesh.position.set(0,3.75,-7.02);mesh.name='Workshop window'
   return mesh
 }
 // A rough, panelled deck. Reflections only refresh when the camera or platforms
@@ -129,7 +164,7 @@ function deck(){
       for(int i=-2;i<=2;i++){
         mirror+=min(vec3(2.),texture2D(tDiffuse,src+vec2(.0006,.0029)*float(i)).rgb)*.2;
       }
-      vec3 paint=vec3(.018,.029,.045)*(.84+.16*hash(floor(p+.5))+.16*n);
+      vec3 paint=vec3(.038,.031,.025)*(.84+.16*hash(floor(p+.5))+.16*n);
       gl_FragColor=vec4((paint+mirror*(.13+.055*n))*(1.-seam*.82),1.);
     }`
   const draw=floor.onBeforeRender
@@ -184,15 +219,15 @@ export function hangarLights(){
 
 export function hangar(world,hero,suits){
   const hall=new T.Scene(),rail=new T.Group(),n=suits.length
-  hall.background=new T.Color(0x0b121d)
-  hall.fog=new T.FogExp2(0x233d57,.048)
+  hall.background=new T.Color(0x100e0c)
+  hall.fog=new T.FogExp2(0x3a2f25,.04)
   hall.environment=world.userData.hangarLight||hangarLights()
   hall.environmentIntensity=.37
   hall.add(rail)
   const standard=(color,metalness=.7,roughness=.38)=>new T.MeshStandardMaterial({color,metalness,roughness})
   const lamp=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)})
-  const black=standard(0x0b1118,.5),gun=standard(0x303b49),alloy=standard(0x606f82),tile=standard(0x1a2331,.35),bronze=standard(0xbc5623,.52)
-  const light=lamp(3,4.2,5.6),hot=lamp(5,1.08,.14),cold=lamp(.17,.34,.52),steel=lamp(.028,.052,.082)
+  const black=standard(0x12100e,.5),gun=standard(0x3f3a35),alloy=standard(0x857b6e),tile=standard(0x29241f,.35),bronze=standard(0x4f8f7c,.52)
+  const light=lamp(5.2,3.9,2.5),hot=lamp(5,.62,.2),cold=lamp(.5,.36,.21),steel=lamp(.075,.06,.045)
   const {box,drum,ring,add,bake}=workshop()
   const floor=deck()
   rail.add(floor)
@@ -250,7 +285,7 @@ export function hangar(world,hero,suits){
       box(alloy,x+s*.101,-.323,-1,.013,.011,12.95)
     }
   }
-  rail.add(bake())
+  rail.add(bake(),skyline())
   // Common hardware for each service cradle.
   drum(black,-.194,.875,.3)
   drum(tile,-.059,.827,.103)
@@ -290,7 +325,7 @@ export function hangar(world,hero,suits){
       vec2 p=v-.5;
       float radial=max(0.,1.-length(p*vec2(2.35,2.)));
       float cols=pow(max(0.,1.-abs(abs(p.x)-.326)*12.),4.)*max(0.,1.-p.y*p.y*4.);
-      gl_FragColor=vec4(.25,.58,1.,.142*cols+.29*radial*radial);
+      gl_FragColor=vec4(1.,.7,.4,.142*cols+.29*radial*radial);
     }`})
   const halo=new T.Mesh(new T.PlaneGeometry(2.12,2.82),wash)
   halo.position.set(0,1.21,-.27);base.add(halo)
@@ -351,17 +386,17 @@ export function hangar(world,hero,suits){
     {black,gun,tile,alloy,light,cold},shadow)
   const key=new T.DirectionalLight(0xfff4ea,3.88)
   key.position.set(-3.64,2.94,2.44)
-  const edge=new T.DirectionalLight(0xbdddff,7.3)
+  const edge=new T.DirectionalLight(0xd9efe6,6.4)
   edge.position.set(1.3,1.65,-2.31)
   const rim=new T.PointLight(0xff8448,5.4,3.7)
   rim.position.set(-1.6,1.36,-1.1)
-  const under=new T.PointLight(0x69caff,1.05,1.9)
+  const under=new T.PointLight(0x7fd8bd,1.05,1.9)
   under.position.set(.03,.27,.39)
-  hall.add(key,edge,rim,under,new T.HemisphereLight(0xd5e9ff,0xa9d6ff,.51))
+  hall.add(key,edge,rim,under,new T.HemisphereLight(0xfff0dc,0xe2c7a4,.51))
   const dots=new T.BufferGeometry(),pts=[]
   for(let j=0;j<990;j++)pts.push(Math.random()*17-8.5,Math.random()*9-.7,Math.random()*10-8)
   dots.setAttribute('position',new T.Float32BufferAttribute(pts,3))
-  const sparks=new T.Points(dots,new T.PointsMaterial({color:0xb6d2fb,size:.008,transparent:true,opacity:.43,depthWrite:false}))
+  const sparks=new T.Points(dots,new T.PointsMaterial({color:0xffd9a8,size:.008,transparent:true,opacity:.43,depthWrite:false}))
   rail.add(sparks)
   let chosen=0,expanded=false,pull=0,priorZoom=0,oldWidth=0,oldHeight=0
   const screenPoint=vec(),pointer=new T.Vector2(),ray=new T.Raycaster(),destination=vec()

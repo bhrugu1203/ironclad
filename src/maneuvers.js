@@ -1,6 +1,6 @@
 // Projected paths for the flight manual. The amber line tracks the pilot's
 // position. Short blue arcs show rotation in place, independent of travel.
-const amber='#ffc358',ice='#93deff',white='#effbff',ink='#091727'
+const amber='#ff4a2b',ice='#7ccfb6',white='#f4efe6',ink='#121110'
 const group=(transform,body,opacity=1)=>`<g transform="${transform}" opacity="${opacity}">${body}</g>`
 const line=(d,color=ice,width=1,opacity=1,dash='')=>
   `<path d="${d}" stroke="${color}" stroke-width="${width}" opacity="${opacity}"${dash?' stroke-dasharray="'+dash+'"':''}/>`

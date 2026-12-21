@@ -16,6 +16,8 @@
     "check": "node scripts/verify.mjs"
   },
   "dependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/archivo-narrow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/oxanium": "^5.3.1",
     "three": "0.186.1"
