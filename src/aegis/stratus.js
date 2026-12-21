@@ -50,7 +50,7 @@ export function stratus(depth){
     uniform vec3 origin,sunDir;uniform float clock,dusk,storm,rain,mist;
     void main(){
       gl_FragColor=vec4(0.);
-      float z=.07/(1.-.99998333*texture2D(depth,v).r);
+      float z=.07/(1.-.999996818*texture2D(depth,v).r);
       if(z<21.)return;
       float m=length(dir);
       vec3 ray=dir/m;

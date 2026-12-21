@@ -1,0 +1,274 @@
+import * as T from 'three'
+import {optics} from './optic.js'
+import {seasonalLight} from './weather21.js'
+// Adapted from AEGIS by Mnilax · https://github.com/Mnilax/aegis · https://x.com/mnilax · LICENSE
+// Full-range linear radiance is retained for PMREM. Visible sky and
+// building reflections share the high-resolution photographic texture.
+async function skyProbe(renderer,key){
+  const [sky,response]=await Promise.all([new T.TextureLoader().loadAsync('./env/'+key+'.webp'),fetch('./env/'+key+'.rgbe')])
+  sky.wrapS=T.RepeatWrapping;sky.colorSpace=T.SRGBColorSpace
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  if(bytes.length!==1024*512*4)throw new Error('Invalid sky probe')
+  const values=new Uint16Array(bytes.length)
+  for(let i=0;i<bytes.length;i+=4){
+    const k=2**(bytes[i+3]-128)/255
+    for(let j=0;j<3;j++)values[i+j]=T.DataUtils.toHalfFloat(k*bytes[i+j])
+    values[i+3]=0x3c00
+  }
+  const source=new T.DataTexture(values,1024,512,T.RGBAFormat,T.HalfFloatType)
+  source.flipY=true;source.mapping=T.EquirectangularReflectionMapping
+  source.minFilter=source.magFilter=T.LinearFilter;source.needsUpdate=true
+  const gen=new T.PMREMGenerator(renderer)
+  const env=gen.fromEquirectangular(source).texture
+  gen.dispose();source.dispose()
+  return {sky,env}
+}
+const V=T.Vector3
+export async function makeView(canvas,video) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false})
+  const fx=optics(renderer)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.07,22000)
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.05
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+
+  const [evening,noon]=await Promise.all([skyProbe(renderer,'sunset'),skyProbe(renderer,'day')])
+  const sky=evening.sky
+  scene.userData.steelSky=sky;scene.userData.crowdCamera=camera
+  scene.environment=evening.env
+  scene.environmentIntensity=.87
+  scene.environmentRotation.y=2.1
+  scene.fog=new T.FogExp2(0x9eaec2,.00138)
+  const lightDir=new V(-.44,.96,.58).normalize()
+  const sun=new T.DirectionalLight(0xffe3bd,3.65)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(3072,3072)
+  Object.assign(sun.shadow.camera,{left:-230,right:230,top:230,bottom:-230,near:1,far:1550})
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.bias=-.00018;sun.shadow.normalBias=.055
+  const rim=new T.DirectionalLight(0xa6cfff,.57);rim.position.set(1,1,-2)
+  const hemi=new T.HemisphereLight(0xc4dfff,0xffdbbb,1.12)
+  scene.add(sun,sun.target,rim,hemi)
+  const night={value:0},dusk={value:1}
+  const weather=seasonalLight(scene,sun,rim,hemi,lightDir,dusk)
+  scene.userData.climate.night=night
+  const climate={...scene.userData.climate,hazeColor:{value:scene.fog.color}}
+  // A distant skyline sits past the navigable islands. Use the same
+  // angular silhouette for the horizon seen beyond the water plane.
+  const horizon=`
+    uniform float storm,rain,mist,clock;
+    uniform vec3 hazeColor,sunDir;
+    vec3 canopy(vec3 c,vec3 d,float dusk){
+      float y=clamp(d.y,0.,1.);
+      float intensity=dot(c,vec3(.2126,.7152,.0722));
+      vec3 greys=mix(vec3(.71,.81,.92),vec3(.88,.77,.81),dusk);
+      vec3 overcast=greys*(.12+.65*intensity);
+      overcast*=mix(1.,.51,rain)*(.75+.35*(1.-y));
+      c=mix(c,overcast,storm*.964);
+      c=mix(c,hazeColor,clamp(.24*mist+.24*storm+.26*rain,.0,.82));
+      return mix(hazeColor,c,smoothstep(-.02,.08+.18*mist+.07*rain,y));
+    }
+    float key(float n){return fract(sin(n*16.8271)*2194.175);}
+    vec3 coast(vec3 d,float dusk){
+      vec3 color=mix(hazeColor,mix(vec3(.542,.57,.694),vec3(.385,.253,.309),dusk),.27*(1.-storm));
+      vec2 axis=normalize(d.xz+1.e-6);
+      float b=dot(axis,cameraPosition.xz);
+      for(int i=0;i<2;i++){
+        float f=float(i),r=2450.-f*710.;
+        float dist=sqrt(max(0.,b*b+r*r-dot(cameraPosition.xz,cameraPosition.xz)))-b;
+        vec2 point=cameraPosition.xz+axis*dist;
+        float tx=(atan(point.y,point.x)*.15915494+.5)*(479.-f*186.);
+        float id=floor(tx),u=fract(tx);
+        float group=.49+.23*sin(id*.13)+.17*sin(id*.29+1.22)+.083*cos(id*.59);
+        float y=cameraPosition.y+d.y*dist/max(.01,length(d.xz));
+        float n=key(id+f*113.);
+        float h=18.+group*(38.+n*n*n*(262.-95.*f));
+        h+=step(.34,u)*step(u,.59)*step(.81,n)*26.;
+        h*=smoothstep(.0,.034,u)*smoothstep(.0,.034,1.-u);
+        h+=-5.;
+        float mask=(1.-smoothstep(h-1.,h+1.,y))*smoothstep(-15.,-4.,y);
+        vec3 c=mix(vec3(.297,.357,.49),vec3(.228,.143,.205),dusk);
+        color=mix(color,c*(.78+.22*n+.15*step(.77,u)),mask*(.31+.28*f)*smoothstep(530.,1250.,dist)*(1.-.73*mist)*(1.-.73*rain));
+      }
+      return color;
+    }
+  `
+  const skybox=new T.Mesh(new T.SphereGeometry(19800,48,24),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false, uniforms:{tex:{value:sky},daySky:{value:noon.sky},...climate},
+    vertexShader:`varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 v;uniform sampler2D tex,daySky;uniform float dusk,night;
+    ${horizon}
+    void main(){
+      vec3 d=normalize(v);
+      float h=asin(clamp(d.y,-1.,1.));
+      float u=atan(d.x,-d.z)/6.2831853+.678;
+      vec3 cloud=texture2D(tex,vec2(u,.5+max(0.,h-.047)/3.141593)).rgb;
+      float glow=clamp(dot(d,sunDir),0.,1.);
+      // Scud travels in front of the high cloud field. Vary density by
+      // viewing elevation rather than dimming every point in the sky equally.
+      if(storm>.01){
+        float u2=u*2.-clock*.00041;
+        vec3 lower=texture2D(tex,vec2(u2,.505+max(0.,h)*.285)).rgb;
+        float density=smoothstep(.15,.83,lower.r*.65+cloud.r*.35);
+        cloud=mix(cloud,vec3(.17+density*.51),storm*.82);
+      }
+
+      vec3 noon=texture2D(daySky,vec2(u,.5+max(0.,h-.036)/3.141593)).rgb;
+      vec3 late=cloud*vec3(1.1,.84,.78)+vec3(1.,.39,.12)*(.48*pow(glow,8.)+.99*pow(glow,116.));
+      vec3 c=mix(noon*1.25,late,dusk);
+      c+=vec3(7.,4.5,2.2)*smoothstep(.9995,.99994,glow)*(1.-storm);
+      c=canopy(c,d,dusk);
+      float stars=step(.9988,key(floor(u*4200.)+floor(h*1240.)*7743.))*smoothstep(.04,.42,d.y);
+      c=mix(c,vec3(.003,.008,.023)+vec3(.033,.042,.076)*(1.-smoothstep(0.,.65,d.y))+stars*.7,night);
+      c=mix(c,vec3(.006,.022,.046)+stars*.9,smoothstep(1400.,6000.,cameraPosition.y));
+      if(cameraPosition.y < -5.)c=vec3(.005,.056,.068);
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  }))
+  skybox.renderOrder=-100;scene.add(skybox)
+  const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(768,432)
+  const reflection=new T.Matrix4(),refStrength={value:0}
+  const water=new T.Mesh(new T.PlaneGeometry(72000,72000), new T.ShaderMaterial({
+    uniforms:{...climate,floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
+    varying vec3 w;
+    void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`
+    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront;uniform sampler2D sky,ref;uniform mat4 transform;
+    ${horizon}
+    float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+    float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);}
+    void main(){
+      vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
+      vec2 p=w.xz;float n=noise(p*vec2(.35,.86)+vec2(t*.27,0.))+noise(p*vec2(1.4,2.8)-vec2(t*.29,0.))*.55;
+      vec3 norm=normalize(vec3((noise(p*.36+t*.2)-.5)*.14,1.,(n-.775)*.26));
+      // Low passes leave two diverging crests and a short expanding wash.
+      vec2 s=w.xz-pilot.xz;
+      float radius=length(s),fall=1.-smoothstep(3.,14.,pilot.y+5.);
+      float trail=-dot(wake.xy,s),across=abs(wake.x*s.y-wake.y*s.x);
+      float radial=sin(radius*6.2-t*12.)*exp(-radius*.48);
+      float crest=across-.21*trail-.36;
+      float wedge=exp(-abs(crest)*1.48)*smoothstep(0.,2.2,trail)*(1.-smoothstep(6.,26.,trail))*wake.z;
+      float wash=fall*(.125*radial+.28*wedge*cos(crest*4.8-t*5.));
+      norm=normalize(norm+vec3(s.x,0.,s.y)*wash/max(.01,radius));
+      if(rain>.01) {
+        float chop=noise(p*vec2(4.4,6.7)+t*2.35)-.5;
+        norm=normalize(norm+rain*vec3(chop*.24,0.,chop*.16));
+      }
+      vec3 d=reflect(-v,norm);
+      vec3 env=texture2D(sky,vec2(atan(d.x,-d.z)/6.2831853+.678,.5+max(.0,d.y)*.31)).rgb;
+      env*=mix(vec3(1.),vec3(1.29,.53,.65),dusk);
+      env=canopy(env,d,dusk);
+      vec4 clip=transform*vec4(w,1.);
+      vec2 uv=.5+.5*clip.xy/clip.w;
+      uv+=norm.xz*vec2(.15,.32)*smoothstep(0.,12.,dist);
+      vec2 edge=smoothstep(vec2(.0),vec2(.085),min(uv,1.-uv));
+      env=mix(env,texture2D(ref,uv).rgb,edge.x*edge.y*amount);
+      vec3 c=mix(vec3(.014,.085,.115)*(n*.4+.72),env*vec3(.72,.85,1.),.11+.76*pow(1.-max(0.,dot(v,norm)),3.));
+      c+=vec3(1.,.61,.28)*pow(clamp(dot(sunDir,d),0.,1.),280.)*3.5*(1.-storm);
+      c+=vec3(.51,.78,.85)*fall*(wedge*.79+abs(radial)*.135)*(.33+n*.81);
+      c=mix(c,hazeColor,(1.-exp(-dist*(.00026+.00163*rain+.004*mist)))*.9);
+      c=mix(c,hazeColor,smoothstep(1600.,5900.,dist));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  }))
+  water.rotation.x=-Math.PI/2;water.position.y=-5.02;scene.add(water)
+  const last=new V(1e5,0,0)
+  let ratio=1,renderScale=1,reflections=2,shadowInterval=.079,dirty=true,lastShadow=-Infinity
+  function sunset(value){
+    dusk.value=+value
+    weather.apply()
+    dirty=true
+  }
+  function resize(){
+    camera.aspect=innerWidth/innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt((matchMedia('(pointer:coarse)').matches?1850000:8294400)/(innerWidth*innerHeight)))*ratio*renderScale)
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  function configure(v){
+    const size=[0,1024,2048,3072][v.shadows]
+    const sm=sun.shadow
+    if(sm.mapSize.x!==size){
+      sm.map?.dispose();sm.map=null
+      sm.mapSize.set(size,size)
+      renderer.shadowMap.enabled=sun.castShadow=!!size
+      renderer.shadowMap.needsUpdate=!!size
+      lastShadow=-Infinity;dirty=true
+    }
+    shadowInterval=[1,.16,.11,.079][v.shadows]
+    reflections=v.reflections;stamp=-Infinity
+    reflected.setSize(384*(reflections||1),216*(reflections||1))
+    fx.configure(v)
+    const next=v.resolution/100
+    if(renderScale!==next||ratio!==1){
+      renderScale=next;ratio=1;resize()
+    }
+  }
+
+  // The river is projected with the matrix that generated the texture.
+  // Reuse both together between samples, including on high refresh panels.
+  const refEye=new V(),refAngle=new T.Quaternion(),dir=new V(),camUp=new V()
+  let stamp=-Infinity,lastFov=0
+  if(video)configure(video)
+  resize();addEventListener('resize',resize)
+  const midnight=new T.Color(0x1c2b49)
+  function render(time,where,speed=0,turn=0,velocity){
+    const updateShelter=dirty
+    if(weather.update(time))dirty=true
+    scene.environment=dusk.value>.5?evening.env:noon.env
+    scene.environmentIntensity*=1-.79*night.value
+    scene.fog.color.lerp(midnight,night.value)
+    hemi.intensity*=1-.84*night.value
+    rim.intensity*=1-.6*night.value
+    sun.intensity*=1-.96*night.value
+    if(camera.position.y< -5){scene.fog.density=.022;scene.fog.color.setHex(0x104653)}
+    if(camera.position.y>1300)scene.fog.density*=1-.93*T.MathUtils.smoothstep(camera.position.y,1300,7200)
+    weather.hide()
+    const uniforms=water.material.uniforms
+    water.position.y=scene.userData.flood?.level??-5.02
+    uniforms.floodFront.value=scene.userData.flood?.front??0
+    uniforms.pilot.value.copy(where)
+    const vx=velocity?.x||0,vz=velocity?.z||0
+    const horiz=Math.max(.001,Math.hypot(vx,vz))
+    uniforms.wake.value.set(vx/horiz,vz/horiz,T.MathUtils.smoothstep(horiz,5,49))
+    water.material.uniforms.t.value=time;skybox.position.copy(camera.position)
+    // The deck starts in reflection range. Schedule shadows before the
+    // first city draw, including the mirror pass, so a PCF sampler never
+    // sees an uninitialized fallback texture on the first frame.
+    if((dirty&&(time-lastShadow>=shadowInterval||time<=lastShadow))||last.distanceToSquared(where)>18*18){
+      lastShadow=time
+      last.copy(where);sun.target.position.copy(where);sun.position.copy(where).addScaledVector(lightDir,770)
+      renderer.shadowMap.needsUpdate=true;dirty=false
+    }
+    refStrength.value=!reflections||!scene.userData.river||where.y< -4?0:1-T.MathUtils.smoothstep(where.y,100,420)
+    if(refStrength.value===0)stamp=-Infinity
+    else if(time<stamp||time-stamp>=1/(reflections===2?45:28)||
+      camera.position.distanceToSquared(refEye)>2.25||Math.abs(camera.quaternion.dot(refAngle))<.99972||
+      Math.abs(camera.fov-lastFov)>1||mirror.aspect!==camera.aspect){
+      stamp=time;lastFov=camera.fov;refEye.copy(camera.position);refAngle.copy(camera.quaternion)
+      camera.getWorldDirection(dir)
+      camUp.set(0,1,0).applyQuaternion(camera.quaternion)
+      mirror.position.copy(camera.position);mirror.position.y=water.position.y*2-camera.position.y
+      dir.y*=-1;camUp.y*=-1
+      mirror.up.copy(camUp);mirror.lookAt(dir.add(mirror.position))
+      mirror.fov=camera.fov+4;mirror.aspect=camera.aspect;mirror.near=.1;mirror.far=4300
+      mirror.updateProjectionMatrix();mirror.updateMatrixWorld()
+      reflection.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+      skybox.position.copy(mirror.position)
+      water.visible=false;renderer.setRenderTarget(reflected);renderer.render(scene,mirror);renderer.setRenderTarget(null)
+      skybox.position.copy(camera.position);water.visible=true
+    }
+    if(scene.userData.rain)scene.userData.rain.render(renderer,camera,skybox,water,where,reflections)
+    weather.rain(renderer,camera,updateShelter)
+    scene.userData.frameInfo=fx.render(scene,camera,speed,turn,dusk.value,time)
+    weather.hide()
+  }
+
+  return {scene,camera,renderer,render,configure,sunset,weather,night,dusk,sun,fx,showcase:hall=>fx.render(hall,camera)}
+}
