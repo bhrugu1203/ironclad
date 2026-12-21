@@ -126,6 +126,7 @@ export function buildMap(items){
       b.tiers.push([poly,0,h*.12],[about(poly,.88),h*.12,h])
     else b.tiers.push([poly,0,h])
     b.tiers=b.tiers.map(([p,y0,y1])=>solid(p,y0,y1))
+    for(const t of b.tiers)t.owner=b
     buildings.push(b);chunkOf(b)
     return b
   }
@@ -170,6 +171,11 @@ export function buildMap(items){
   // Bridge piers and moored barges are mapped as buildings. Leave them out.
   for(const [points,h,style,id,b] of waiting)if(land((b.x0+b.x1)/2,(b.z0+b.z1)/2))building(points,h,style,id)
   let stamp=0
+  const breached=(s,o,d,t,k)=>{
+    const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t
+    for(const h of s.wound.holes){const r=h.w*k;if((h.x-x)**2+(h.y-y)**2+(h.z-z)**2<r*r)return true}
+    return false
+  }
   // Same contract as the district: the returned point is the centre of the
   // swept sphere at contact. A ray that starts inside a solid may leave it.
   function ray(o,d,max,r=0){
@@ -189,18 +195,30 @@ export function buildMap(items){
           if(lo>s.y1+r||hi<s.y0-r)continue
           if(d.y<0&&o.y>=s.y1+r-1e-4){
             const t=Math.max(0,(s.y1+r-o.y)/d.y)
-            if(t<best&&inside(s.poly,o.x+d.x*t,o.z+d.z*t)){best=t;nx=nz=0;ny=1;found=s}
+            if(t<best&&inside(s.poly,o.x+d.x*t,o.z+d.z*t)&&!(s.wound&&breached(s,o,d,t,.66))){best=t;nx=nz=0;ny=1;found=s}
           }else if(d.y>0&&s.y0>0&&o.y<=s.y0-r+1e-4){
             const t=Math.max(0,(s.y0-r-o.y)/d.y)
             if(t<best&&inside(s.poly,o.x+d.x*t,o.z+d.z*t)){best=t;nx=nz=0;ny=-1;found=s}
+          }
+          if(s.wound&&s.floors)for(const y of s.floors){
+            // Floors that are still there hold a pilot inside a damaged tower.
+            if(y>s.y1||d.y===0)continue
+            const side=d.y<0?1:-1,plane=y+(side>0?0:-.36)+side*r
+            if(side>0?o.y<plane-1e-3:o.y>plane+1e-3)continue
+            const t=Math.max(0,(plane-o.y)/d.y)
+            if(t<best&&inside(s.poly,o.x+d.x*t,o.z+d.z*t)&&!breached(s,o,d,t,.66)){best=t;nx=nz=0;ny=side;found=s}
           }
           if(flat<1e-6)continue
           const p=s.poly
           for(let k=0,q=p.length-1;k<p.length;q=k++){
             const a=p[q],b=p[k],ex=b[0]-a[0],ez=b[1]-a[1],len=Math.hypot(ex,ez)
             if(len<.01)continue
-            const ox=ez/len,oz=-ex/len,facing=d.x*ox+d.z*oz
-            if(facing>=-1e-7)continue
+            let ox=ez/len,oz=-ex/len,facing=d.x*ox+d.z*oz
+            if(facing>=-1e-7){
+              // The far wall of a damaged building is solid from inside too.
+              if(!s.wound||facing<1e-7||!inside(p,o.x,o.z))continue
+              ox=-ox;oz=-oz;facing=-facing
+            }
             const gap=(o.x-a[0])*ox+(o.z-a[1])*oz
             if(gap<-.05)continue
             const t=Math.max(0,(gap-r)/-facing)
@@ -208,7 +226,7 @@ export function buildMap(items){
             const y=o.y+d.y*t
             if(y>s.y1+r*.5||y<s.y0-r*.5)continue
             const along=((o.x+d.x*t-a[0])*ex+(o.z+d.z*t-a[1])*ez)/len
-            if(along<-r||along>len+r)continue
+            if(along<-r||along>len+r||s.wound&&breached(s,o,d,t,.82))continue
             best=t;nx=ox;ny=0;nz=oz;found=s
           }
         }

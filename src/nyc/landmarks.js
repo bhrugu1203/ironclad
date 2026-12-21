@@ -4,32 +4,42 @@ import {Batch,rect,ring} from './batch.js'
 // Hand-built silhouettes for the structures left out of the footprint data.
 // Every piece the pilot can touch also becomes a collision solid.
 export function landmarks(map){
+  const chart=map
   const out=[]
-  const group=(x,z,make)=>{const b=new Batch(x,z);make(b);out.push({batch:b,x,z})}
+  // Towers marked with a style can be brought down like any other building.
+  const group=(x,z,make,style=-1)=>{
+    const b=new Batch(x,z),tiers=[],site={solid(...a){const s=map.solid(...a);tiers.push(s);return s}}
+    make(b,style<0?map:Object.assign(Object.create(map),site))
+    const s={batch:b,x,z};out.push(s)
+    if(style>=0){
+      s.building={site:[x,z],style,seed:out.length,tiers,area:(tiers[0].x1-tiers[0].x0)*(tiers[0].z1-tiers[0].z0),h:Math.max(...tiers.map(t=>t.y1))}
+      for(const t of tiers)t.owner=s.building
+    }
+  }
   // Footprints are [cross-town, along the avenue, top].
-  function steps(b,x,z,stages,style,seed,flood=1e9){
+  function steps(b,x,z,stages,style,seed,flood=1e9,map=chart){
     let y=0
     for(const [w,d,top] of stages){
       const p=rect(x,z,d,w)
       b.prism(p,y,top,style,seed,{flag:top>flood?2:0,shade:map.shade});map.solid(p,y,top);y=top
     }
   }
-  function mast(b,x,z,base,top,r){
+  function mast(b,x,z,base,top,r,map=chart){
     const h=top-base
     for(let i=0;i<5;i++)b.tube([x,base+h*i/5,z],[x,base+h*(i+1)/5,z],r*(1-i*.17),r*(.9-i*.17),8,7,.5)
     b.tube([x,top-.4,z],[x,top+1.6,z],.9,.5,6,7,.97)
     map.solid(rect(x,z,r,r),base,top)
   }
   const [ex,ez]=place(503,935)
-  group(ex,ez,b=>{
-    steps(b,ex,ez,[[128,59,26],[110,54,61],[91,52,86],[74,48,104],[66,43,224],[61,42,246],[55,39,272],[47,36,295],[37,33,318],[30,30,326]],3,.31,247)
+  group(ex,ez,(b,map)=>{
+    steps(b,ex,ez,[[128,59,26],[110,54,61],[91,52,86],[74,48,104],[66,43,224],[61,42,246],[55,39,272],[47,36,295],[37,33,318],[30,30,326]],3,.31,247,map)
     b.loft([ring(ex,326,ez,11,12),ring(ex,366,ez,8.2,12),ring(ex,376,ez,5.4,12),ring(ex,381,ez,2.6,12)],8,.3)
     map.solid(rect(ex,ez,19,19),326,366);map.solid(rect(ex,ez,9,9),366,381)
-    mast(b,ex,ez,381,443,2.6)
-  })
+    mast(b,ex,ez,381,443,2.6,map)
+  },3)
   const [cx,cz]=place(1093,207)
-  group(cx,cz,b=>{
-    steps(b,cx,cz,[[82,55,39],[63,48,73],[48,42,178],[43,39,215],[37,37,237]],3,.12)
+  group(cx,cz,(b,map)=>{
+    steps(b,cx,cz,[[82,55,39],[63,48,73],[48,42,178],[43,39,215],[37,37,237]],3,.12,1e9,map)
     // Seven terraced stainless arches.
     for(let i=0;i<7;i++){
       const r=20-i*2.55,y=234+i*8
@@ -39,7 +49,7 @@ export function landmarks(map){
     b.loft([ring(cx,286,cz,2.6,8),ring(cx,302,cz,1,8),ring(cx,319,cz,.12,8)],8,.9)
     map.solid(rect(cx,cz,2.4,2.4),288,317)
     for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;b.beam([cx+Math.cos(a)*24,214,cz+Math.sin(a)*24],[cx+Math.cos(a)*31,217,cz+Math.sin(a)*31],1.8,8,.4)}
-  })
+  },3)
   const [wx,wz]=place(378,5505)
   group(wx,wz,b=>{
     const lower=rect(wx,wz,64,64),upper=rect(wx,wz,45.25,45.25,Math.PI/4)
@@ -63,16 +73,16 @@ export function landmarks(map){
     b.tube([wx,417,wz],[wx,423,wz],19,19,24,7,.7);mast(b,wx,wz,417,541,3.4)
   })
   const [hx,hz]=place(-888,1005)
-  group(hx,hz,b=>{
-    steps(b,hx,hz,[[104,69,46],[66,58,312],[54,48,355],[42,38,369],[31,27,383],[14,18,395]],0,.77)
+  group(hx,hz,(b,map)=>{
+    steps(b,hx,hz,[[104,69,46],[66,58,312],[54,48,355],[42,38,369],[31,27,383],[14,18,395]],0,.77,1e9,map)
     const deck=[[hx-12,hz+24],[hx+12,hz+24],[hx+3,hz+52],[hx-3,hz+52]]
     b.prism(deck,336,341,7,.7,{floor:true});map.solid(deck,336,341)
-  })
+  },0)
   const [vx,vz]=place(785,204)
-  group(vx,vz,b=>{
-    steps(b,vx,vz,[[67,60,100],[57,55,301],[48,48,342],[34,36,364],[18,26,397]],0,.35,340)
-    mast(b,vx,vz,397,427,1.6)
-  })
+  group(vx,vz,(b,map)=>{
+    steps(b,vx,vz,[[67,60,100],[57,55,301],[48,48,342],[34,36,364],[18,26,397]],0,.35,340,map)
+    mast(b,vx,vz,397,427,1.6,map)
+  },0)
   // Calder Tower. The roof pad is the pilot's front door.
   const [tx,tz]=place(-350,413)
   group(tx,tz,b=>{
@@ -178,7 +188,7 @@ export function landmarks(map){
   suspension(...span([40.6048,-74.0517],[40.6085,-74.0375]),{deck:69,tower:211,side:370,width:31,seed:.55,ramp:600})
   // Times Square: video walls on the real buildings that face the square.
   const [sx,sz]=place(0,0)
-  group(sx,sz,b=>{
+  {
     let n=0
     for(const e of map.buildings){
       if(e.x1<sx-260||e.x0>sx+230||e.z1<sz-75||e.z0>sz+75)continue
@@ -194,12 +204,12 @@ export function landmarks(map){
           const h=Math.min(s.y1-y-1,6+14*hash(n,3)),w0=.04+.2*hash(n,4),w1=.96-.2*hash(n,5)
           if(h>4&&hash(n,6)<.82){
             const q=t=>[a[0]+(c[0]-a[0])*t+nx*.5,a[1]+(c[1]-a[1])*t+nz*.5]
-            b.wall(q(w0),q(w1),y,y+h,10,hash(n,7))
+            (e.screens??=[]).push([q(w0),q(w1),y,y+h,10,hash(n,7)])
           }
           y+=h+1;n++
         }
       }
     }
-  })
+  }
   return out
 }

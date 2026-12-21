@@ -71,6 +71,16 @@ async function launch(){
  // Direct keyboard/gamepad actions retain the normal init path.
  by('menu').addEventListener('pointerdown',()=>sound.init(),{once:true,passive:true})
  const debris=aftermath(scene,land,blocks,sound,city)
+ // Falling towers shake the camera, scatter the crowd and flatten squads.
+ Object.assign(nyc.wreck.events,{
+   collapse(p,w,phase){
+     scene.userData.onCollapse?.(p,w,phase)
+     const d=Math.max(1,p.distanceTo(pos))
+     shake=Math.max(shake,Math.min(.24,(phase==='release'?9:16)/d))
+     if(phase!=='release'&&actions.incidents.active)actions.incidents.area(p,Math.min(38,10+w*.5),120,up,'slam')
+   },
+   impact(p,r){debris.hit(p,up,1.5);if(p.distanceToSquared(pos)<500**2)sound.impact(true);alarm(p,r+20)},
+   tally(area,n){blocks.stats.area+=area;blocks.stats.collapses+=n}})
  const crowd=createCrowd(scene,city),aero=maneuvers(scene,sound),bay=hangar(scene,hero,suits)
  function alarm(p,r){pier.alarm(p,r);return crowd.alarm(p,r)}
  scene.userData.alarm=alarm
@@ -305,7 +315,7 @@ async function launch(){
      (deckFight.active?deckFight.damage(p,r,d):0)
    const objects=works30.damage(p,r)+city.damage(p,r,d)+port.damage(p,r,d)+pier.damage(p,r)
    const surface=(objects>0&&r<8&&p.y>.08)?0:land.damage(p,r)
-   const n=blocks.damage(p,r,d,null,continuous)+objects+surface
+   const n=blocks.damage(p,r,d,null,continuous)+nyc.damage(p,r,d)+objects+surface
    if(n){hitCount+=n;view.shadow()}
    return n+extra
  }
@@ -407,7 +417,7 @@ async function launch(){
    if(route||patrol||invade)practiceStart=false
    else if(mode==='home'||renew&&practice)practiceStart=practice
    if(mode==='home'||patrol)hints=12
-   if(renew){carrier.reset();deckFight.reset();works30.reset();blocks.reset();city.reset();port.reset();pier.reset();land.reset();debris.reset();crowd.reset();hitCount=0;padOpen=true;course.clear();reset(true,patrol||actions.incidents.active,invade)}
+   if(renew){carrier.reset();deckFight.reset();works30.reset();blocks.reset();nyc.reset();city.reset();port.reset();pier.reset();land.reset();debris.reset();crowd.reset();hitCount=0;padOpen=true;course.clear();reset(true,patrol||actions.incidents.active,invade)}
    if(route){actions.clear();reset(false);course.start(pos)}
    else if(patrol&&!actions.incidents.active){course.clear();streetStart();pitch=-.075;actions.start(yaw)}
    else if(mode==='home'&&!renew)startFreeFlight()
@@ -849,8 +859,19 @@ async function launch(){
      }
      // Passive contact must never call breakAt or erase a load-bearing cell.
      // The capsule still slides along the tangent even with boost held.
+     // Full boost is not passive: the armour goes through the wall.
      if(!impact)pos.add(delta)
-     else{
+     else if(boost>.5&&flying&&!diving&&len/dt>62&&-v.dot(impact.normal)>.35&&(impact.owner||impact.building)&&power>.06){
+       pos.addScaledVector(v,Math.max(0,impact.distance-.01))
+       const p=impact.point.clone()
+       breakAt(p,5.4,v.clone(),true)
+       vel.multiplyScalar(.93);power=Math.max(0,power-.012)
+       if(ramDelay<=0){
+         debris.breach(p,v);fx.wave(p,6);sound.impact(true,'breach')
+         shake=Math.max(shake,.15);glare=Math.max(glare,.22);ramDelay=.16
+         if(actions.incidents.active)actions.incidents.area(p,8,60*kit.damage,v,'slam')
+       }
+     }else{
        const moved=Math.max(0,impact.distance-.009)
        pos.addScaledVector(v,moved)
        if(impact.normal.y>.7&&vel.y<0){
@@ -1184,13 +1205,13 @@ async function launch(){
      fx.hit(target,r.hit.normal,2.7);fx.wave(target,17)
      debris.hit(target,r.hit.normal,1.65,true)
      alarm(target,56)
-     if(r.hit.building)city.gust(target,25)
+     if(r.hit.building||r.hit.owner)city.gust(target,25)
      shake=.185;glare=.53;sound.impact(true)
      if(actions.incidents.active)actions.incidents.area(target,14,135*kit.damage,r.dir,'fracture')
-     if(!r.hit.building){breakAt(target,13*kit.damage,r.dir);rupture=null;return}
+     if(!r.hit.building&&!r.hit.owner){breakAt(target,13*kit.damage,r.dir);rupture=null;return}
    }
    if(r.age>=.31+r.stage*.095){
-     const removed=blocks.damage(r.hit.point,6+r.stage*11,r.dir,r.hit,true)
+     const removed=r.hit.owner?nyc.damage(r.hit.point,6+r.stage*6,r.dir,{only:r.hit.owner}):blocks.damage(r.hit.point,6+r.stage*11,r.dir,r.hit,true)
      if(removed){view.shadow();hitCount+=removed;shake=Math.max(shake,.066)}
      if(++r.stage>=8)rupture=null
    }

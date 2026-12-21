@@ -60,7 +60,7 @@ Gamepad: LB + RB fires the signature power. Touch: tap the star.
 | Second Dawn | Guardian Light | Restore all armor and push every enemy away. |
 | Ironclad Prime | Full Broadside | Every weapon on the suit, fired at once. |
 
-New York map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Buildings outside the starting district are solid but cannot be destroyed yet.
+New York map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Every mapped building can be damaged and brought down, including the Empire State Building, the Chrysler Building, 30 Hudson Yards and One Vanderbilt. One World Trade Center, the Statue of Liberty and the bridges stay intact.
 
 The original AEGIS documentation follows.
 

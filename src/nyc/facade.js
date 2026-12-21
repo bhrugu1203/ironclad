@@ -9,6 +9,8 @@ uniform float nycDusk,nycTime,nycWet;
 float nh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nn(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(a),nh(a+vec2(1,0)),f.x),mix(nh(a+vec2(0,1)),nh(a+1.),f.x),f.y);}
 `
+// Spheres a damaged building can lose before the smallest is forgotten.
+export const HOLES=40
 function hook(material,uniforms,vertex,fragment,surface,after=''){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms)
@@ -27,14 +29,16 @@ function hook(material,uniforms,vertex,fragment,surface,after=''){
   material.customProgramCacheKey=()=>material.name
   return material
 }
-export function facadeMaterial(uniforms){
+export function facadeMaterial(uniforms,wound=null){
   const m=new T.MeshStandardMaterial({color:0xffffff,envMapIntensity:1.15})
   m.name='New York facades'
-  return hook(m,uniforms,{
-    head:'attribute vec4 face,info;varying vec4 vFace;varying vec3 vCity;varying vec3 vSide;flat varying vec4 vInfo;',
-    body:'vFace=face*.1;vInfo=info;vCity=(modelMatrix*vec4(position,1.)).xyz;vSide=normal;'
+  if(wound){m.name='Damaged New York facades';m.side=T.DoubleSide;m.wound=wound}
+  return hook(m,wound?{...uniforms,...wound}:uniforms,{
+    head:'attribute vec4 face,info;varying vec4 vFace;varying vec3 vCity;varying vec3 vSide;flat varying vec4 vInfo;'+(wound?'uniform vec3 nOrigin;varying vec3 vLocal;':''),
+    body:'vFace=face*.1;vInfo=info;vSide=normal;'+(wound?'vLocal=position;vCity=position+nOrigin;':'vCity=(modelMatrix*vec4(position,1.)).xyz;')
   },`
   varying vec4 vFace;varying vec3 vCity;varying vec3 vSide;flat varying vec4 vInfo;
+  ${wound?`varying vec3 vLocal;uniform vec4 nHole[${HOLES}];uniform float nHeat[${HOLES}];uniform int nHoles;uniform vec2 nCut;`:''}
   float bandpass(float x,float a,float b,float w){w=max(w,.001);return clamp((x-a)/w+.5,0.,1.)*clamp((b-x)/w+.5,0.,1.);}
   vec3 brickTone(float s){
     return s<.2?vec3(.235,.085,.052):s<.38?vec3(.30,.145,.085):s<.55?vec3(.37,.265,.17):s<.7?vec3(.165,.072,.052):s<.86?vec3(.42,.345,.25):vec3(.245,.205,.175);
@@ -44,12 +48,37 @@ export function facadeMaterial(uniforms){
   float roof=step(.6,vSide.y),flood=step(1.5,vInfo.w);
   float y=vCity.y,u=vFace.x,top=vFace.z,wallLength=max(1.,vFace.w);
   float nRough=.86,nMetal=0.,nOpen=1.,nMirror=1.;vec3 nGlow=vec3(0.),nTilt=vec3(0.),tone;
+  ${wound?`
+  bool inner=style>10.5;
+  float edge=1e3,heat=0.,win0=0.;
+  vec3 cell=floor(vLocal/vec3(.62,.5,.62));
+  float jag=nh(cell.xz*1.7+cell.y*7.13),lump=nn(vLocal.xz*.42+vLocal.y*.31);
+  for(int i=0;i<${HOLES};i++){
+    if(i>=nHoles)break;
+    vec4 h=nHole[i];
+    vec3 g=(vLocal-h.xyz)/h.w;float big=nn(vec2(atan(g.x+g.z,g.y)*2.6+h.x,(g.x-g.z)*1.9+h.y));
+    float d=length(vLocal-h.xyz)-h.w*(inner?.8:1.)*(.66+.56*big)-(jag-.5)*min(1.3,h.w*.26);
+    if(d<edge){edge=d;heat=nHeat[i];}
+  }
+  if(edge<0.)discard;
+  float tear=(lump+jag)*1.7-1.;
+  if(vLocal.y<nCut.x+tear||vLocal.y>nCut.y+tear)discard;
+  float cinder=edge;edge=min(edge,min(abs(vLocal.y-nCut.x-tear),abs(vLocal.y-nCut.y-tear)));
+  `:''}
   float seed2=fract(seed*17.31+.37),seed3=fract(seed*41.7+.11);
   float grime=nn(vec2(u*.11+seed*90.,y*.045)),grain=nn(vCity.xz*.9+y*1.7);
   // Height field sun line for daylight. A low dusk sun only reaches the top
   // of the skyline.
   float nLit=mix(smoothstep(-1.4,1.4,y-vFace.y),smoothstep(24.,115.,y),nycDusk);
-  if(style>9.5){
+  ${wound?`if(inner){
+    // Bare rooms behind the wall: carpet, ceiling panels and plaster.
+    vec2 tile=vCity.xz/1.3;float lit=step(.35,nh(vec2(floor(y/3.4),seed*50.)));
+    float wear=.72+.4*nn(vCity.xz*.6+y);
+    if(vSide.y>.6)tone=mix(vec3(.17,.15,.13),vec3(.1,.13,.17),step(.5,seed))*wear;
+    else if(vSide.y<-.6){tone=vec3(.42,.41,.39)*wear;nGlow=lit*vec3(1.,.86,.66)*bandpass(fract(tile.x*.34),.3,.62,.02)*bandpass(fract(tile.y*.5),.36,.64,.02)*1.5;}
+    else tone=mix(vec3(.46,.43,.38),vec3(.33,.37,.4),seed2)*wear;
+    nLit=mix(.3,.06,nycDusk);nOpen=.55;nMirror=.2;
+  }else `:''}if(style>9.5){
     // Abstract video walls. No brands anywhere in this city.
     vec2 p=vec2(u/wallLength,(y-foot)/max(1.,top-foot));
     float mode=floor(seed*4.99),t=nycTime*(.25+seed2*.5)+seed*40.;
@@ -145,7 +174,7 @@ export function facadeMaterial(uniforms){
       float amount=mix(occupied*.62,on*(.45+.75*room2),fine);
       nGlow+=lamp*win*amount*(.012+1.05*nycDusk)*(1.-.45*blind);
     }
-    tone=mix(wall,pane,win);
+    tone=mix(wall,pane,win);${wound?'win0=win;':''}
     nRough=mix(curtain?.38:.88,.07+.05*room,win);
     nMetal=mix(curtain?.3:0.,.0,win);
     // Slightly uneven panes: each one catches a different piece of the sky.
@@ -156,6 +185,16 @@ export function facadeMaterial(uniforms){
   }
   if(style>3.5&&style<9.5)nRough=mix(nRough,nRough*.7,nycWet);
   if(style<5.5&&roof<.5)tone=mix(vec3(dot(tone,vec3(.3,.59,.11))),tone,1.16);
+  ${wound?`
+  if(!gl_FrontFacing&&!inner){
+    // The back of the facade: plaster, with daylight in the windows.
+    tone=mix(vec3(.36,.34,.31)*(.7+.4*grime),vec3(.04),win0);nGlow=win0*mix(vec3(.5,.62,.74),vec3(.05,.07,.12),nycDusk);
+    nLit=.12;nOpen=.5;nMirror=.15;nRough=.9;nMetal=0.;nTilt=vec3(0.);
+  }
+  float burn=smoothstep(.1,2.6,edge+lump*.9);
+  tone*=mix(.1,1.,burn);nMirror*=burn;nGlow*=burn;nRough=mix(.95,nRough,burn);
+  nGlow+=vec3(2.6,.5,.06)*heat*smoothstep(.26,0.,cinder)*smoothstep(.42,.75,nn(vLocal.xz*.8+vLocal.y*.9))*(.4+jag);
+  `:''}
   diffuseColor.rgb=tone;
   `)
 }

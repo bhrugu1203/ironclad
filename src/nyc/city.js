@@ -5,6 +5,7 @@ import {facadeMaterial,groundMaterial} from './facade.js'
 import {painter} from './paint.js'
 import {landmarks} from './landmarks.js'
 import {traffic} from './traffic.js'
+import {wrecks} from './wreck.js'
 
 const BLOCK=1024,V=T.Vector3
 export async function decodeMap(){
@@ -41,7 +42,7 @@ function overpasses(map){
   return out
 }
 export function newYork(scene,map){
-  const climate=scene.userData.climate
+  const climate=scene.userData.climate,wet=(x,z)=>!inCore(x,z)&&(reserved(x,z)||!map.land(x,z))
   const uniforms={nycDusk:climate.dusk,nycTime:climate.clock,nycWet:climate.wetness,nycTiles:{value:null},nycTileArea:{value:new T.Vector4()}}
   const facade=facadeMaterial(uniforms),root=new T.Group();root.name='New York City';scene.add(root)
   const decks=overpasses(map),sights=landmarks(map)
@@ -114,8 +115,12 @@ export function newYork(scene,map){
     let far=-1
     for(const e of k.buildings){
       if(far<0&&e.h<22)far=b.count
+      const from=b.count,trim=d.count
       e.tiers.forEach((t,i)=>b.prism(t.poly,t.y0,t.y1,e.style,hash(e.seed,20),{shade}))
+      for(const s of e.screens||[])b.wall(...s)
       if(e.area>150&&e.h>9)detail(d,e,e.tiers.at(-1))
+      // Where this building sits in the shared mesh, so damage can lift it out.
+      e.span=[from,b.count];e.trim=[trim,d.count]
     }
     k.far=far<0?b.count:far;k.all=b.count
     if(b.count){k.mesh=new T.Mesh(b.build(),facade);k.mesh.position.set(k.x,0,k.z);k.mesh.receiveShadow=true;k.mesh.matrixAutoUpdate=false;k.mesh.updateMatrix();root.add(k.mesh)}
@@ -124,6 +129,7 @@ export function newYork(scene,map){
   }
   for(const s of sights){
     s.mesh=new T.Mesh(s.batch.build(),facade);s.mesh.position.set(s.x,0,s.z);s.mesh.receiveShadow=true;s.mesh.updateMatrix();s.mesh.matrixAutoUpdate=false;root.add(s.mesh)
+    if(s.building)s.building.mesh=s.mesh
   }
   // Ground -------------------------------------------------------------------
   const paint=painter(map),region=paint.far(),W=LIMITS.x1-LIMITS.x0,H=LIMITS.z1-LIMITS.z0
@@ -191,6 +197,9 @@ export function newYork(scene,map){
     grove.count=n;grove.instanceMatrix.needsUpdate=grove.instanceColor.needsUpdate=true
   }
   const cars=traffic(root,map,climate.dusk)
+  const ground=(x,z)=>wet(x,z)?SEA:0
+  const ruin=wrecks({scene,root,map,uniforms,facade,detail,ground,
+    blockOf(e){const k=slot((e.x0+e.x1)/2,(e.z0+e.z1)/2);if(!k.ready)build(k);return k}})
   // Streaming ----------------------------------------------------------------
   const order=[...blocks.values()],FAR=11500
   let sorted=new V(1e9,0,0),pending=[],cut=0
@@ -231,9 +240,8 @@ export function newYork(scene,map){
       k.seen=k.mesh?.visible
     }
     if(planted.distanceTo(p)>190)plant(p)
-    cars.update(dt,p)
+    cars.update(dt,p);ruin.update(dt)
   }
-  const wet=(x,z)=>!inCore(x,z)&&(reserved(x,z)||!map.land(x,z))
   return {map,root,region,landMask,uniforms,update,
     async prepare(p,progress){
       for(let i=0;i<400;i++){
@@ -245,12 +253,12 @@ export function newYork(scene,map){
       }
       plant(p)
     },
-    ground:(x,z)=>wet(x,z)?SEA:0,
+    ground,damage:ruin.damage,wreck:ruin,reset:ruin.reset,
     isWater:wet,
     nearWater(x,z){for(const [a,b] of [[0,0],[130,0],[-130,0],[0,130],[0,-130],[60,60],[-60,60],[60,-60],[-60,-60]])if(inCore(x+a,z+b)?Math.abs(z+b)<80:wet(x+a,z+b))return true;return false},
     ray(o,d,max,r=0){
       const h=map.ray(o,d,max,r)
-      return h&&{distance:h.distance,point:point.copy(o).addScaledVector(d,h.distance).clone(),normal:new V(...h.normal),city:true}
+      return h&&{distance:h.distance,point:point.copy(o).addScaledVector(d,h.distance).clone(),normal:new V(...h.normal),city:true,owner:h.solid.owner}
     },
     mirror(on,p){
       grove.visible=!on;if(on)cars.hide(true)
