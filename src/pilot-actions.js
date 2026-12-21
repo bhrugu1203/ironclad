@@ -15,6 +15,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  let carrying=false,launched=false,liftOrigin=new V(),cargoPos=new V(),cargoDir=new V(),spin=0,flight=0
  let kit,focusPoint=null,air=false,grace=0,cd={chest:0,salvo:0,flame:0,sweep:0,dodge:0},commands=0
  let kneeDrive=false,connected=false
+ let ward=0,guardian=null,hidden=0
  let intercept=null,windTime=0,airWind=0,airDrive=0,airReturn=0,airHits=0,jetFired=false
  const recoil=new V()
  const assist=(from,dir,len,cone)=>incidents.active?incidents.target(pos,dir,len,cone):externalTarget?.(from,dir,len,cone)??null
@@ -59,7 +60,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
    carrying=launched=false
  }
  function reset(){
-   hp=100;grace=invuln=parry=chainLife=chain=clears=bruised=stance=comboBonus=0
+   hp=100;ward=hidden=0;guardian=null;grace=invuln=parry=chainLife=chain=clears=bruised=stance=comboBonus=0
    target=focusPoint=null;focused=queued=air=false;airHits=0
    cd={chest:0,salvo:0,flame:0,sweep:0,dodge:0}
    effects.reset();drop();change('idle');document.body.classList.remove('knocked')
@@ -71,6 +72,8 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  }
  function hurt(amount,dir){
    if(!(incidents.active||externalFight?.())||hp<=0||invuln>0||grace>0||action==='dodge'&&phase<.82||action==='backroll'&&phase>.071&&phase<.718)return 0
+   if(hidden>0)return 0
+   if(ward>0){guardian?.(amount,dir);return 0}
    if(interceptHit?.(dir)){invuln=.17;return 0}
    const front=!dir||dir.dot(heading)<.28
    if(pressed('KeyK')&&front&&!carrying){
@@ -226,7 +229,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     if(windTime&&phase>.18)phase=clamp((elapsed-windTime)/duration[action],.18,1)
     for(const k in cd)cd[k]-=dt
     if(!hp)return
-    invuln-=dt;parry-=dt;chainLife-=dt;grace-=dt;bruised-=dt
+    ward-=dt;hidden-=dt;invuln-=dt;parry-=dt;chainLife-=dt;grace-=dt;bruised-=dt
     if(bruised<=0)hp=Math.min(100,hp+dt*5.2)
     if(chainLife<=0)chain=0
     if(kneeDrive&&connected&&phase>.614&&air&&rebound()){
@@ -373,6 +376,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
     }
  }
  return {incidents,aimTrace,sight,assist,hit,hurt,input,update,move,render,start,reset,clear,startAction,
+   heal(n){if(hp>0)hp=Math.min(100,hp+n)},protect(seconds,reply=null){ward=seconds;guardian=reply},cloak(seconds){hidden=seconds},
    get state(){return {action,phase,kneeDrive,stance,dodgeSide,airWind,airDrive,airReturn}},get dead(){return hp<=0},get label(){return names[action]},
    get canFire(){return hp>0&&['idle','pulse','beam','launch'].includes(action)},
    get rangedFire(){return action==='beam'||moveSkills.includes(action)},

@@ -50,7 +50,9 @@ h1{width:var(--nav);margin:0 0 6vh;line-height:0;filter:drop-shadow(0 3px #36434
  .stats>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #84a1ba45;padding:.74vh 0}
  .stats>div:has(+ [hidden]),.stats>div:last-child{border-bottom:1px solid #84a1ba45}
  #driveInfo[hidden]{display:none}
- #driveInfo{display:block;padding:.92vh 0}
+ #driveInfo,#powerInfo{display:block;padding:.92vh 0}
+ #powerInfo dt{color:var(--cyan);margin-bottom:.4vh}
+ #powerInfo dd{font-size:clamp(11px,.88vw,16px);color:#e4edf7;line-height:1.35;max-width:31ch}
  #driveInfo dt{color:var(--gold);margin-bottom:.4vh}
  #driveInfo dd{font-size:clamp(11px,.88vw,16px);color:#e4edf7;line-height:1.35;max-width:31ch}
  .stats dt{font-size:clamp(11px,.88vw,16px);text-transform:uppercase;letter-spacing:.11em;color:#d6e5f4}
@@ -109,7 +111,11 @@ body.overview .picker{left:50%}
 .equip{gap:5px}
 .equip>div{width:clamp(44px,3.55vw,72px);height:clamp(53px,6.5vh,80px);flex-direction:column;gap:6px;justify-content:center;background:linear-gradient(180deg,#07132699,#081020dd);border-bottom:2px solid #bddef587;letter-spacing:.06em;font-size:clamp(11px,1.25vh,14px);clip-path:polygon(0 7px,7px 0,100% 0,100% 100%,0 100%)}
 .equip svg{width:clamp(20px,2.55vh,32px);height:clamp(20px,2.55vh,32px)}
-.equip :is(#coreSkill,#burst){margin-left:5px}
+.equip :is(#pulse,#coreSkill,#burst){margin-left:5px}
+.equip #signature{background:linear-gradient(180deg,#4a3410c9,#1a1206e6);border-color:#ffce6a66}
+.equip #signature svg{color:#8f8064}
+.equip #signature.ready{border-color:#ffce6a;box-shadow:inset 0 0 16px #ffb43a3d}
+.equip #signature.ready svg{color:#ffd980}
 .equip :is(#coreSkill,#swarmSkill,#burnSkill,#sweepSkill) svg{color:#ffce86}
  .equip :is(#fieldSkill,#tetherSkill) svg{color:#82e8fe}
 .equip>div.hot{background:linear-gradient(#1b86a6df,#095877da);color:#e5feff;border-color:var(--cyan)}
@@ -140,7 +146,7 @@ body.patrol #hints>div:first-child,body:not(.patrol) #hints>div+div{display:none
 }
 @media(max-width:845px){
  
- .equip :is(#coreSkill,#burst){margin-left:0}.equip>div{width:32px}
+ .equip :is(#pulse,#coreSkill,#burst){margin-left:0}.equip>div{width:32px}
  .actions button{padding:0 8%}.actions button svg:last-of-type{display:none}
  .actions{min-width:137px}
  .actions span{white-space:nowrap}
@@ -308,3 +314,10 @@ body.overview #menu #inspect:active{cursor:grabbing}
 #radar b{font-size:15px}#radar small{font-size:12px;opacity:.78;margin-top:3px}
 @media(max-width:900px),(max-height:520px){#radar{width:96px}#radar canvas{width:96px;height:96px}}
 .encounter33 #radar{display:none}
+
+/* Keyboard tab */
+#s-keys .keyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 22px}
+#s-keys .keyRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #84a1ba33}
+#s-keys .keyRow button{min-width:64px;padding:7px 12px;border:1px solid #9cc5e080;background:#0d2134;color:#f3fbff;font:700 14px/1 Type,sans-serif;cursor:pointer}
+#s-keys .keyRow button[data-listening]{border-color:var(--gold);color:var(--gold)}
+#s-keys p{font-size:13px;color:#c4d6e6;margin:0 0 12px}

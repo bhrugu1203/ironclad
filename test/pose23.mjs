@@ -51,7 +51,7 @@ for(const [id,kit] of suits.entries()){
 assert(summary.maxPalmDegrees<5)
 assert(summary.maxBootDegrees<4)
 assert(summary.maxPivotRate<11)
-const comet=suits.findIndex(s=>s.title==='Comet')
+const comet=suits.findIndex(s=>s.title==='Starfall')
 assert(comet>=0)
 for(const speed of [suits[comet].run,suits[comet].sprint]){
   const dt=1/120
@@ -72,7 +72,7 @@ for(const speed of [suits[comet].run,suits[comet].sprint]){
       steps++
     }
   }
-  assert(steps>24&&summary.footSlip<.003,'Comet stance contact must remain fixed')
+  assert(steps>24&&summary.footSlip<.003,'Starfall stance contact must remain fixed')
 }
 console.log('FLIGHT POSES OK',summary)
 

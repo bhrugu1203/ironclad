@@ -26,7 +26,7 @@ function starterFiles() {
   for (const file of ['LICENSE', 'scripts/embed19.mjs', 'src/textures/clouds.jpg']) {
     files.set(file, read(file))
   }
-  for (const name of ['hero', 'assets19', 'assembly', 'suits', 'motion', 'motion32', 'aero',
+  for (const name of ['hero', 'assets19', 'assembly', 'suits', 'forge', 'motion', 'motion32', 'aero',
                       'thrust32', 'gear30', 'wardrobe20', 'titan19-map', 'titan19', 'armor25']) {
     const file = 'src/' + name + '.js'
     files.set(file, read(file))

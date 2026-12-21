@@ -67,7 +67,7 @@ for(let i=1;i<25;i++){
 }
 assert.equal(unique.size,24)
 assert.equal(new Set(finishes.map(x=>x.join(','))).size,27)
-assert.deepEqual(suits.slice(15).map(s=>s.title),['Stratos','Onyx','Helios','Manta','Citadel','Comet','Warden','Prism','Halcyon','Eclipse','Seraph','Barrage'])
+assert.deepEqual(suits.slice(15).map(s=>s.title),['Tailwind','Midnight Toll','Sunforge','Deepglide','Haymaker','Starfall','Falconer','Kaleido','Stillwater','Bloodmoon','Second Dawn','Ironclad Prime'])
 const dims=[-.15,-.2,-.26,-.33].map(y=>({y,old:section(old,y),current:section(now,y)}))
 console.log('Calf sections [width,depth] mm',JSON.stringify(dims))
 for(const row of dims)assert(row.current[0]<row.old[0])

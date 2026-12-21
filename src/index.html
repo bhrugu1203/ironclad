@@ -54,6 +54,7 @@
    <div><dt>Top speed</dt><dd><b id="boostStat"></b> km/h</dd></div>
    <div><dt>Impact</dt><dd><b id="forceStat"></b> ×</dd></div>
    <div><dt>Full boost</dt><dd><b id="timeStat"></b> s</dd></div>
+   <div id="powerInfo"><dt></dt><dd></dd></div>
    <div id="driveInfo" hidden><dt></dt><dd></dd></div>
   </dl>
   <h2 class="paused">Paused</h2>
@@ -78,8 +79,8 @@
  <section class="picker" aria-label="Equipped armor">
   <button id="prev" title="Previous armor" aria-label="Previous armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
   <div aria-live="polite">
-   <div id="suitLabel">01 / 25</div>
-   <strong id="suitName">Titan</strong>
+   <div id="suitLabel">01 / 27</div>
+   <strong id="suitName">Firstborn</strong>
    <div id="spec">Balanced</div>
   </div>
   <button id="next" title="Next armor" aria-label="Next armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -103,6 +104,7 @@
    <div class="track"><div id="charge"></div></div>
   </div>
   <div class="equip">
+   <div id="signature" aria-label="Signature power"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5 14.6 9l6.9.5-5.3 4.4 1.7 6.7L12 17l-5.9 3.6 1.7-6.7L2.5 9.500 9.400 9z"/></svg><span>F</span></div>
    <div id="pulse" aria-label="Palm pulse"><svg aria-hidden="true"><use href="#i-pulse"/></svg><span>LMB</span></div>
    <div id="laser" aria-label="Twin beams"><svg aria-hidden="true"><use href="#i-lasers"/></svg><span>RMB</span></div>
    <div id="coreSkill" aria-label="Chest beam"><svg aria-hidden="true"><use href="#i-core"/></svg><span>1</span></div>
@@ -111,14 +113,14 @@
    <div id="sweepSkill" aria-label="Solar sweep"><svg aria-hidden="true"><use href="#i-sweep"/></svg><span>4</span></div>
    <div id="fieldSkill" aria-label="Ironclad field"><svg aria-hidden="true"><use href="#i-field"/></svg><span>5</span></div>
    <div id="tetherSkill" aria-label="Flux tether"><svg aria-hidden="true"><use href="#i-tether"/></svg><span>6</span></div>
-   <div id="burst" aria-label="Shock wave"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>Q</span></div>
+   <div id="burst" aria-label="Shock wave"><svg aria-hidden="true"><use href="#i-shock"/></svg><span>Z</span></div>
    <div id="rift" aria-label="Fracture"><svg aria-hidden="true"><use href="#i-fracture"/></svg><span>X</span></div>
   </div>
  </div>
  <aside id="coach" hidden role="status"></aside>
  <div id="hints">
-   <div><span>Space</span> Lift <span>Shift</span> Boost <span>U</span> Loop <span>V</span> Flip <span>H</span> Controls &amp; tricks</div>
-   <div><span>J</span> Strike <span>K</span> Guard <span>L</span> Dodge <span>Tab</span> Focus <span>H</span> Controls &amp; tricks</div>
+   <div><span>Space</span> Lift <span>Shift</span> Boost <span>F</span> Signature power <span>U</span> Loop <span>K</span> Flip <span>H</span> Controls &amp; tricks</div>
+   <div><span>E</span> Strike <span>Q</span> Guard <span>V</span> Dodge <span>F</span> Signature power <span>Tab</span> Focus <span>H</span> Controls &amp; tricks</div>
   </div>
  <div id="status" role="status"></div>
 </div>

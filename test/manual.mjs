@@ -88,7 +88,7 @@ try{
       const skills=await page.locator('#reference section > div').evaluateAll(rows=>rows.map(r=>[
         r.querySelector('kbd').textContent.trim(),r.querySelector('span').textContent.trim()
       ]))
-      for(const [key,name] of [['5',/Aegis field/i],['6',/Flux tether/i]]){
+      for(const [key,name] of [['5',/Ironclad field/i],['6',/Flux tether/i]]){
         const matches=skills.filter(([k])=>k===key)
         assert.equal(matches.length,1,'Expected one binding for skill '+key)
         assert.match(matches[0][1],name)

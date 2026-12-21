@@ -52,12 +52,12 @@ function node(id,text){
  return el
 }
 const launch=node('runway','Hold W and C together.'),lesson=node('lesson','Tap U in open air.'),coach=node('coach','H')
-const lift=node('lift','Space'),pier=node('visit','G'),tip=node('tip','Aegis field absorbs up to three attacks in 3.2 s.')
+const lift=node('lift','Space'),pier=node('visit','8'),tip=node('tip','Aegis field absorbs up to three attacks in 3.2 s.')
 pier.nextElementSibling=node('visit-info','Coney Pier. Y selects a ride.')
 lift.nextElementSibling=node('lift-info','Tap to lift off.')
 const control=node('open-help','H')
 const hud=new Element('hud')
-hud.children=['LMB','RMB','1','2','3','4','5','6','Q','X'].map((s,i)=>node('key'+i,s))
+hud.children=['F','LMB','RMB','1','2','3','4','5','6','Z','X'].map((s,i)=>node('key'+i,s))
 const groups={
  '#reference,#method,#tip,#coach':[coach],
  '#trickList kbd,#coach kbd':[coach],
@@ -139,15 +139,15 @@ assert.equal(lift.textContent,'A')
 assert.equal(pier.textContent,'View+↓')
 assert.match(pier.nextElementSibling.textContent,/Press X to select/)
 assert.equal(tip.textContent,'Aegis field absorbs up to three attacks in 3.2 s.')
-assert.deepEqual(hud.children.map(el=>el.dataset.padLabel),['RT','LT','↑','→','↓','←','LB↑','LB→','LB↓','LB←'])
-lesson.textContent='Tap V to flip.'
-hud.children[2].textContent='2.1'
+assert.deepEqual(hud.children.map(el=>el.dataset.padLabel),['LB+RB','RT','LT','↑','→','↓','←','LB↑','LB→','LB↓','LB←'])
+lesson.textContent='Tap K to flip.'
+hud.children[3].textContent='2.1'
 mutate()
 assert.equal(lesson.textContent,'Tap LB+A to flip.')
 assert.equal(pier.textContent,'View+↓')
-assert.equal(hud.children[2].dataset.padLabel,undefined)
-hud.children[2].textContent='1'
-mutate();assert.equal(hud.children[2].dataset.padLabel,'↑')
+assert.equal(hud.children[3].dataset.padLabel,undefined)
+hud.children[3].textContent='1'
+mutate();assert.equal(hud.children[3].dataset.padLabel,'↑')
 tap(13);tap(13);tap(0)
 assert.equal(modal,panel)
 tap(13)
@@ -204,7 +204,7 @@ for(const [i,code] of actions.entries())if(code){
 }
 tap(6);tap(7)
 assert.deepEqual(fire,[[2,true],[2,false],[0,true],[0,false]])
-const shifted=['KeyV','KeyE','KeyL','KeyT',null,'ShiftLeft','KeyU','KeyB',null,null,'KeyZ','KeyF','Digit5','KeyQ','KeyX','Digit6']
+const shifted=['KeyV','KeyE','KeyL','KeyT',null,'Signature','KeyU','KeyB',null,null,'KeyZ','KeyF','Digit5','KeyQ','KeyX','Digit6']
 for(const [i,code] of shifted.entries())if(code){
  hold(4,i);check(code)
  hold(i);check(code)
@@ -258,12 +258,12 @@ pads=[];tick()
 assert.equal(scene,'pause');raised('KeyX')
 assert.deepEqual(devices.at(-1),['',''])
 assert.equal(doc.body.dataset.input,'keyboard')
-assert.equal(lesson.textContent,'Tap V to flip.')
+assert.equal(lesson.textContent,'Tap K to flip.')
 assert.equal(launch.textContent,'Hold W and C together.')
 assert.equal(coach.textContent,'H')
 assert.equal(control.textContent,'H')
 assert.equal(lift.textContent,'Space')
-assert.equal(pier.textContent,'G')
+assert.equal(pier.textContent,'8')
 assert.equal(pier.nextElementSibling.textContent,'Coney Pier. Y selects a ride.')
 assert.equal(observers.size,0)
 
@@ -320,7 +320,7 @@ bluetooth.axes[9]=3.285714
 connect(bluetooth);scene='play';tick()
 assert.equal(padProfile32(bluetooth).layout,'bluetooth')
 hold(3);check('KeyJ');hold(4);check('KeyK')
-hold(6,7);check('ShiftLeft')
+hold(6,7);check('Signature')
 hold()
 bluetooth.axes[4]=1;tick();assert.deepEqual(fire.at(-1),[0,true])
 config.enabled=false;tick();assert.deepEqual(fire.at(-1),[0,false])

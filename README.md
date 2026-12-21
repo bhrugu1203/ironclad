@@ -8,6 +8,57 @@ IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [M
 - Landmarks including the Empire State Building, Chrysler Building, One World Trade Center, the Statue of Liberty and five suspension bridges
 - Supersonic flight, a 3,600 m ceiling and a map dial with neighborhood names
 - Fictional Calder Tower in Midtown, with a rooftop landing pad
+- 27 redesigned and renamed suits. They share the same basic moves, and each has one signature power of its own
+- Endless patrol squads that grow in number, health and speed, with a boss every fifth wave
+- A new keyboard layout that can be remapped in Settings
+
+## Controls
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| W A S D | Move and steer | **F** | **Signature power** |
+| Space / C | Up / down | E | Strike |
+| Shift | Boost | Q | Guard and parry |
+| Mouse left / right | Pulse / beam | V | Dodge |
+| R | Rockets | G | Grab and throw |
+| T | Dive slam | Z / X | Shock wave / fracture |
+| B | Air dash | K / U / L | Flip / loop / reversal |
+| 1–7 | Suit abilities | J | Flight on or off |
+| Tab | Focus a target | H | Full manual |
+
+Gamepad: LB + RB fires the signature power. Touch: tap the star.
+
+## Signature powers
+
+| Suit | Power | What it does |
+|---|---|---|
+| Firstborn | Furnace Breath | A roaring cone of fire that keeps burning while you turn. |
+| Redshift | Lightspeed Break | Warp 130 m ahead and cut through everything on the line. |
+| Landslide | Earthbreaker | Split the street. Everyone within 32 m is thrown into the air. |
+| Nightjar | Feather Storm | Fourteen wing blades hunt down separate targets. |
+| Zenith | Orbital Lance | Call a beam down from orbit onto your reticle. |
+| Riptide | Undertow | Spin enemies around you in a whirlpool, then hurl them out. |
+| Smokeglass | Vanish | Turn invisible for 8 s. Your next hit lands three times as hard. |
+| Skyrend | Talon Dive | Lock a target and hit it like a falling hawk. |
+| Gatecrasher | Breach Charge | An unstoppable charge that smashes through walls. |
+| Borealis | Skyfall Aurora | Rain shards of light over a whole block. |
+| Oathblade | Thousand Cuts | Blink between six enemies, one cut each. Repairs your armor. |
+| Overpulse | Pulse Cascade | Four shock waves, each one wider than the last. |
+| Keepstone | Fortress Mode | Six seconds untouchable. Every hit you take is thrown back. |
+| Coldsnap | Absolute Zero | Freeze everyone within 40 m solid for 5 s. |
+| Arcflash | Chain Storm | Lightning jumps between up to eight enemies. |
+| Tailwind | Cyclone | Send a tornado down the street. |
+| Midnight Toll | Gravity Well | Open a dark star that drags enemies in, then collapses. |
+| Sunforge | Solar Overload | Release the whole core in one nova. Stronger by day. |
+| Deepglide | Sonic Lance | A wall of sound that stuns everything for 60 m ahead. |
+| Haymaker | Knockout | One punch. That is all it takes. |
+| Starfall | Meteor Strike | Six burning meteors land around your reticle. |
+| Falconer | Drone Wing | Three falcon drones fight beside you for 12 s. |
+| Kaleido | Mirror Image | Three decoys draw every attack, then explode. |
+| Stillwater | Still Time | The world slows to a crawl for 5 s. You do not. |
+| Bloodmoon | Life Drain | Tear energy out of five enemies and into your armor. |
+| Second Dawn | Guardian Light | Restore all armor and push every enemy away. |
+| Ironclad Prime | Full Broadside | Every weapon on the suit, fired at once. |
 
 New York map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Buildings outside the starting district are solid but cannot be destroyed yet.
 

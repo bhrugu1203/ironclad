@@ -27,7 +27,7 @@ try{
  await shot('controls')
  assert((await page.locator('#guide').innerText()).includes('Back vault'))
  await page.locator('#manualTab2').click()
- for(const word of ['Solar sweep','Roll backward on foot','Aegis field','Flux tether'])assert((await page.locator('#guide').innerText()).toLowerCase().includes(word.toLowerCase()),word)
+ for(const word of ['Solar sweep','Roll backward on foot','Ironclad field','Flux tether'])assert((await page.locator('#guide').innerText()).toLowerCase().includes(word.toLowerCase()),word)
  await press('h')
  await page.locator('#start').click()
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Run to launch')&&Number(document.querySelector('#alt').textContent)>170)
@@ -44,7 +44,7 @@ try{
  assert.deepEqual(skills.map(([id,key])=>[id,key]),[
    ['coreSkill','1'],['swarmSkill','2'],['burnSkill','3'],['sweepSkill','4'],['fieldSkill','5'],['tetherSkill','6']
  ])
- assert.match(skills[4][2],/Aegis field/i)
+ assert.match(skills[4][2],/Ironclad field/i)
  assert.match(skills[5][2],/Flux tether/i)
  await page.keyboard.down('s');await press('v');await page.keyboard.up('s')
  const stance=s=>page.waitForFunction(s=>document.getElementById('stance').textContent===s,s,{timeout:2100})

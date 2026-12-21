@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert'
 import * as T from 'three'
 import {createCity} from '../src/city.js'
 import {createBuildings} from '../src/buildings.js'
-import {makeIncidents} from '../src/incidents.js'
+import {makeIncidents,squad,threat} from '../src/incidents.js'
 import {pilotActions} from '../src/pilot-actions.js'
 
 const V=T.Vector3,gradient=()=>({addColorStop(){}})
@@ -124,11 +124,38 @@ try{
  assert.equal(advance(1).clears,4)
  Math.random=()=>.92
  const heavy=advance(175,pos,1/30)
- assert.equal(heavy.event,'siege')
- assert.equal(heavy.alive,3)
- console.log('Elite pursuit',heavy)
+ assert.equal(heavy.event,'boss')
+ assert.equal(heavy.wave,5)
+ assert(heavy.enemies.some(e=>e.boss&&e.maxHP>600))
+ console.log('Warlord wave',heavy)
+ // Keep clearing squads. Each one must return, and later ones must be worse.
+ let last=0,most=0
+ for(let wave=5;wave<=26;wave++){
+  let total=0
+  for(let i=0;i<3000&&patrol.stats().clears<wave;i++){
+   patrol.update(1/30,pos,yaw,false)
+   const s=patrol.stats()
+   if(s.countdown)continue
+   assert.equal(s.wave,wave)
+   most=Math.max(most,s.alive)
+   if(i%15===14)total+=patrol.area(eye,140,1e5,direction,'shock')
+  }
+  assert.equal(patrol.stats().clears,wave,'wave '+wave+' can be cleared')
+  assert(total>=squad('sweep',wave).length-1,'whole squad arrives')
+  last=total
+ }
+ validate()
+ assert(last>=15&&most<=9)
+ console.log('Endless waves',{cleared:patrol.stats().clears,kills:patrol.stats().kills,most})
 }finally{Math.random=random}
 patrol.clear()
+for(let w=1;w<60;w++){
+ const a=threat(w),b=threat(w+1)
+ assert(b.health>=a.health&&b.damage>=a.damage&&b.tempo>=a.tempo&&b.attackers>=a.attackers&&b.pause<=a.pause)
+ if(w%5&&(w+2)%5)assert(squad('sweep',w+2).length>=squad('sweep',w).length)
+}
+assert(threat(60).health>threat(30).health&&squad('sky',60).length>squad('sky',30).length)
+assert.equal(squad('boss',15).filter(r=>r==='warden').length,3)
 assert(!patrol.active)
 assert.equal(patrol.stats().kills,0)
 const other=new V(-310,0,-300)

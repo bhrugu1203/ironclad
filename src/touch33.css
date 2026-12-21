@@ -34,6 +34,11 @@ body.touch33[data-mode=play]:not(.knocked) #touch33{
 }
 #touch33 [data-touch="Pause"] svg{stroke-width:3.5;width:52%;height:52%}
 #touch33 [data-touch="Pause"] span{display:none}
+#touch33 [data-touch="Signature"]{
+ position:absolute;right:0;bottom:calc(var(--ts)*3 + var(--tg)*4);border-radius:50%;border-color:#ffd98a;
+ background:linear-gradient(145deg,#7a5116d9,#2b1a0be0)
+}
+#touch33 [data-touch="Signature"] svg{color:#ffdf94}
 #touch33 [data-touch^="@"]{background:linear-gradient(135deg,#244561de,#0c233add);border-color:#9bdffc9e}
 #touch33 :is([data-touch="Fire"],[data-touch="Laser"]){
  border-radius:50%;border-color:#ffdb91ba;background:linear-gradient(135deg,#5b402bd6,#211921de);

@@ -1,4 +1,5 @@
 import {padGuide32} from './gamepad32.js'
+import {actionsList} from './controls.js'
 const key='aegis.settings.32'
 const levels=['low','medium','high','ultra']
 const presetValues={
@@ -49,10 +50,11 @@ const ico=id=>'<svg aria-hidden="true"><use href="#i-'+id+'"/></svg>'
 const check=(id,title,sub='')=>'<label class="s-row"><span>'+title+(sub?'<small>'+sub+'</small>':'')+'</span><input id="opt-'+id+'" type="checkbox" role="switch"></label>'
 const range=(id,title,sub,min=0,max=100,step=1)=>'<label class="s-row s-track"><span>'+title+'<small>'+sub+'</small></span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="opt-'+id+'"><output for="opt-'+id+'"></output></label>'
 const select=(id,title)=>'<label class="s-row"><span>'+title+'</span><select id="opt-'+id+'">'+selectOptions[id].map(([n,txt])=>'<option value="'+n+'">'+txt+'</option>').join('')+'</select></label>'
-const tabs={video:'Graphics',audio:'Audio',controls:'Controller'}
-const icons={video:'M3 4h18v13H3zM8 21h8M12 17v4M7 13l3-3 2 2 5-5',audio:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',controls:'M7 6h10c3 0 4 4 5 10 0 4-3 4-5 1l-2-2H9l-2 2c-2 3-5 3-5-1C3 10 4 6 7 6zM6 11h4m-2-2v4m7-1h.1m2-2h.1'}
-export function makeOptions({model,sound,graphics,muted,meter,before}){
+const tabs={video:'Graphics',audio:'Audio',keys:'Keyboard',controls:'Controller'}
+const icons={keys:'M2 6h20v12H2zM5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8',video:'M3 4h18v13H3zM8 21h8M12 17v4M7 13l3-3 2 2 5-5',audio:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',controls:'M7 6h10c3 0 4 4 5 10 0 4-3 4-5 1l-2-2H9l-2 2c-2 3-5 3-5-1C3 10 4 6 7 6zM6 11h4m-2-2v4m7-1h.1m2-2h.1'}
+export function makeOptions({model,layout,sound,graphics,muted,meter,before}){
  const dlg=by('settings32')
+ let listening=null
  let tab='video',pad='',family='xbox',origin
  const video=()=>model.video
  const choose=p=>{if(levels.includes(p)){Object.assign(video(),defaults(p));sync();applyVideo();persist()}}
@@ -79,6 +81,10 @@ export function makeOptions({model,sound,graphics,muted,meter,before}){
     ${audioRows.map(a=>range(...a)).join('')}
     ${check('muted','Mute all','Keep your individual levels.')}
   </section>
+  <section id="s-keys" role="tabpanel" aria-labelledby="s-tab-keys" hidden>
+    <p>Click a key, then press the new one. If it is taken, the two actions swap. W A S D, Space, C, Shift and 1–7 stay fixed. The flight manual lists the default keys.</p>
+    <div class="keyGrid">${actionsList.map(([code,name])=>'<div class="keyRow"><span>'+name+'</span><button data-bind="'+code+'" aria-label="Change key for '+name+'"></button></div>').join('')}</div>
+  </section>
   <section id="s-controls" role="tabpanel" aria-labelledby="s-tab-controls" hidden>
     <div class="s-pairs">${check('enabled','Controller input')}${check('invertY','Invert look Y')}</div>
     ${range('sensitivity','Look sensitivity','Right stick',30,250,5)}
@@ -104,7 +110,15 @@ export function makeOptions({model,sound,graphics,muted,meter,before}){
   dlg.querySelectorAll('[data-family]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.family===family)))
   by('s-guide').innerHTML=padGuide32(family,pad).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')
  }
+ function drawKeys(){
+  dlg.querySelectorAll('[data-bind]').forEach(b=>{
+   const on=b.dataset.bind===listening
+   b.textContent=on?'Press a key':layout.label(b.dataset.bind)
+   b.toggleAttribute('data-listening',on)
+  })
+ }
  function sync(){
+  if(layout)drawKeys()
   for(const group in model)for(const id in model[group]){
    const el=by('opt-'+id)
    if(!el)continue
@@ -122,7 +136,7 @@ export function makeOptions({model,sound,graphics,muted,meter,before}){
   })
  }
  function setTab(t){
-  tab=t
+  tab=t;listening=null;if(layout)drawKeys()
   for(const name in tabs){
    const b=by('s-tab-'+name),p=by('s-'+name)
    b.setAttribute('aria-selected',String(name===tab))
@@ -149,23 +163,25 @@ export function makeOptions({model,sound,graphics,muted,meter,before}){
  for(const id of ['settingsOpen','pauseSettings'])by(id).onclick=open
  by('s-done').onclick=by('closeSettings').onclick=close
  by('s-reset').onclick=()=>{
-  Object.assign(model[tab],fresh()[tab])
+  if(tab==='keys')layout.reset()
+  else Object.assign(model[tab],fresh()[tab])
   if(tab==='audio')applyAudio()
   if(tab==='video')applyVideo()
   sync();persist();sound.click()
  }
- dlg.addEventListener('cancel',e=>{e.preventDefault();close()})
+ dlg.addEventListener('cancel',e=>{e.preventDefault();if(listening){listening=null;drawKeys()}else close()})
  dlg.addEventListener('click',e=>{
   if(e.target===dlg){close();return}
   const b=e.target.closest('button')
   if(!b)return
+  if(b.dataset.bind){listening=listening===b.dataset.bind?null:b.dataset.bind;drawKeys();sound.click();return}
   if(b.dataset.tab){setTab(b.dataset.tab);sound.click()}
   if(b.dataset.preset){choose(b.dataset.preset);sound.click()}
   if(b.dataset.family){family=b.dataset.family;guide();sound.click()}
  })
  dlg.addEventListener('input',e=>{
    const el=e.target,id=el.id.slice(4)
-   if(!Object.hasOwn(model[tab],id))return
+   if(!model[tab]||!Object.hasOwn(model[tab],id))return
    const val=el.type==='checkbox'?el.checked:el.type==='range'?+el.value/100:+el.value
    model[tab][id]=val
    if(tab==='audio')applyAudio()
@@ -173,6 +189,14 @@ export function makeOptions({model,sound,graphics,muted,meter,before}){
    sync();persist()
  })
  dlg.addEventListener('change',()=>sound.click())
+ // Runs before the game's own handler, so Escape only cancels the capture.
+ dlg.addEventListener('keydown',e=>{
+  if(!listening||!e.isTrusted)return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(e.code!=='Escape'&&!layout.assign(listening,e.code)){by('s-save').textContent='That key is fixed. Pick another one.';return}
+  by('s-save').textContent='Saved on this device'
+  listening=null;drawKeys();sound.click()
+ },true)
  dlg.addEventListener('keydown',e=>{
   if(e.target.matches('[role=tab]')&&['ArrowLeft','ArrowRight'].includes(e.code)){
    e.preventDefault()

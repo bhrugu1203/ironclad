@@ -4,6 +4,7 @@ const glyphs={
  Pause:'M8 5v14M16 5v14',Lift:'M5 11l7-7 7 7M5 19l7-7 7 7',
  Lower:'M5 5l7 7 7-7M5 13l7 7 7-7',Boost:'M3 19 12 3l9 16-9-5zm9-16v11',
  Strike:'M4 13V7l4-1 1-3 4 1 4 2 3 3-3 6-4 5H7l-4-7 4-2 5 1M9 5l-1 5m5-6-1 6m5-4-1 5',
+ star:'M12 2.5 14.600 9l6.900.5-5.300 4.400 1.700 6.700L12 17l-5.900 3.600 1.700-6.700L2.500 9.500 9.400 9z',
  Flip:'M6 17c-4-8 9-16 13-9 4 8-11 13-14 3M5 6v5h5',
  Loop:'M4 20c19-2 17-17 8-17-10 0-9 14 8 17m-3-5 3 5-5 1',
  Dash:'M7 5l7 7-7 7m7-14 7 7-7 7M2 12h5',Dive:'M5 4l7 16 7-16-7 4z',
@@ -44,7 +45,7 @@ function interface33(){
  const panel=document.createElement('section')
  panel.id='touch33'
  panel.setAttribute('aria-label','Touch controls')
- panel.innerHTML='<div id="stick33" hidden><i></i></div>'+button(['Pause','Pause'])+
+ panel.innerHTML='<div id="stick33" hidden><i></i></div>'+button(['Pause','Pause'])+button(['Signature','Power','star','signature'])+
    Object.entries(banks).map(([name,list])=>'<div data-bank="'+name+'">'+list.map(button).join('')+'</div>').join('')
  document.body.append(panel)
  return panel
@@ -59,6 +60,7 @@ function touchHelp(enabled){
    '<p><b>Move</b> Drag anywhere on the left. Push straight up past the ring and hold to launch from the tower. Ease off to stop boosting.</p>'+
    '<p><b>Aim</b> Swipe on the right, or drag directly on an attack while firing. Hold Lift to take off. Hold Lower to land.</p>'+
    '<p><b>Skills</b> Tap for eight powers. Keep Flame or Tether pressed. Back returns to your primary attacks.</p>'+
+   '<p><b>Power</b> The star fires the signature power of your suit. Every suit has a different one.</p>'+
    '<p><b>Moves</b> Steer sideways and tap Flip for a barrel roll. Tap Loop with enough altitude. Open Tactics for focus, dodges, grabs and travel.</p>'+
    '<p><b>Meridian</b> Open Pause and tap Meridian to visit the skyport. Defend the flight deck or fly back to the city.</p>'+
    '<p><b>Invasion</b> Destroy six relays. At 50% the core restores its shield. Break three new relays, then finish the core.</p>'+
@@ -101,8 +103,8 @@ export function touch33({canvas,mode,aim,shoot,pause,riding,dead,options}){
  function bank(name){
    meters.disconnect()
    for(const el of panel.querySelectorAll('[data-bank]'))el.hidden=el.dataset.bank!==name
-   if(name==='skills'){
-     for(const [,src] of controls)meters.observe(src,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
+   {
+     for(const [b,src] of controls)if(name==='skills'||b.dataset.touch==='Signature')meters.observe(src,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
      refresh()
    }
  }

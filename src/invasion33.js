@@ -711,8 +711,9 @@ export function invasion33(scene,hooks={}){
    }
  }
  function act(u,dt){
-   u.age+=dt
    u.flash=max(0,u.flash-dt*6.4)
+   if(u.hold>0){u.hold-=dt;return}
+   u.age+=dt
    if(u.drop>0){descend(u,dt);return}
    const cfg=roster[u.kind]
    if(u.ground)march(u,dt,cfg)

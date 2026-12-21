@@ -441,9 +441,9 @@ function interfaceLayer(){
  hud.appendChild(container)
  const panel=container.querySelector('.callout'),reserved=[]
  function write(el,text){if(el.textContent!==text)el.textContent=text}
- function status(wave,kills,title,detail,complete){
+ function status(wave,best,kills,title,detail,complete){
   panel.hidden=false;panel.classList.toggle('secure',complete)
-  write(panel.children[0],'Patrol '+pad(wave)+'   /   '+pad(kills)+' KO')
+  write(panel.children[0],'Wave '+pad(wave)+'   /   Best '+pad(best)+'   /   '+pad(kills)+' KO')
   write(panel.children[1],title);write(panel.children[2],detail)
  }
  function marker(rig){
@@ -485,12 +485,45 @@ function interfaceLayer(){
    reserved.push({x:tx,y:ty})
    el.style.transform='translate3d('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px,0) translate(-50%,-100%)'
    const warning=state==='charge'?'Pulse':e.kind==='smash'?'Slam':'Strike'
-   write(label,tracker?Math.round(dist)+' m':danger?warning:state==='stun'&&duration>.65?'Stunned':rig.leader?'Warden':rig.jet?'Wing':rig.elite?'Enforcer':'')
+   write(label,tracker?Math.round(dist)+' m':danger?warning:state==='stun'&&duration>.65?'Stunned':e.boss?'Warlord':rig.leader?'Warden':rig.jet?'Wing':rig.elite?'Enforcer':'')
    bar.style.transform='scaleX('+clip(danger?age/duration:e.hp/e.maxHP).toFixed(3)+')'
   }
   return {move,hide:()=>el.hidden=true}
  }
  return {begin(){reserved.length=0},status,marker,clear(){panel.hidden=true;for(const m of container.querySelectorAll('.enemyTag'))m.hidden=true}}
+}
+
+// The patrol never ends. Every cleared squad raises the threat: more hostiles,
+// thicker armor, harder and faster attacks, shorter breaks. Health and squad
+// size keep growing without a limit. Speed, damage and the number of enemies
+// that may attack at once level off so a late wave stays readable.
+export function threat(wave){
+ const n=Math.max(0,wave-2)
+ return {
+  boss:wave>=5&&wave%5===0,
+  extra:Math.floor(n/2),
+  health:1+.075*Math.max(0,wave-3),
+  damage:min(2.8,1+.055*n),
+  tempo:min(1.75,1+.035*n),
+  attackers:min(6,2+Math.floor(wave/4)),
+  veterans:Math.floor(Math.max(0,wave-3)/3),
+  pause:Math.max(2.4,5-.18*Math.max(0,wave-3))
+ }
+}
+const supports=['raider','wing','enforcer','raider','enforcer','wing','raider','enforcer']
+export function squad(event,wave){
+ const t=threat(wave)
+ const base={first:['raider','raider','enforcer'],sky:['wing','wing','wing'],
+  hold:['raider','raider','enforcer','raider'],hunt:['warden','raider','wing'],
+  siege:['enforcer','enforcer','raider'],sweep:['raider','raider','raider','enforcer'],
+  boss:['warden','enforcer','raider','wing'],ace:['warden','wing','wing']}[event].slice()
+ const air=event==='sky'||event==='ace'
+ for(let i=0;i<t.extra;i++)base.push(air?'wing':supports[i%supports.length])
+ // From wave 10 a boss wave brings a second Warden, then a third.
+ if(t.boss)for(let i=1;i<min(4,Math.floor(wave/5));i++)base.splice(i,0,'warden')
+ let upgrades=t.veterans
+ for(let i=0;i<base.length&&upgrades>0;i++)if(base[i]==='raider'){base[i]='enforcer';upgrades--}
+ return base
 }
 
 // Short-lived encounters run within the existing street map. Combat actors
@@ -523,6 +556,10 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  const beamMat=new T.MeshBasicMaterial({color:0xff3d12,transparent:true,opacity:.81,toneMapped:false,depthWrite:false})
  const orbGeo=new T.SphereGeometry(.156,10,7),orbMat=new T.MeshBasicMaterial({color:0xffdec6,toneMapped:false})
  const jetGeo=new T.ConeGeometry(.064,.55,10).rotateX(PI)
+ let level=threat(1),queue=[],entry=0,entries=0,best=0
+ try{best=Number(localStorage.getItem('ironclad.bestWave'))||0}catch{}
+ const phone=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+ const crowd=phone?5:9
  let active=false,clock=0,wave=0,kills=0,clears=0,title='',countdown=0,event='',relayHP=0
  let grace=0,away=0,quota=0,won=false,slow=0
  const hero=new V(),mid=new V()
@@ -545,18 +582,35 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
   return actor
  }
  function recycle(e){
-  e.rig.root.visible=false;e.marker.visible=e.shade.visible=e.used=false;e.tag?.hide()
+  e.rig.root.visible=false;e.marker.visible=e.shade.visible=e.used=false;e.held=e.frozen=0;e.tag?.hide()
  }
+ // Signature powers: hold stops the fighter from acting, solid also freezes the pose.
+ let lure=null,rate=1,surge=1,spent=null
+ const near=(p,r)=>active&&countdown<=0?enemies.filter(e=>e.used&&e.hp>0&&e.state!=='escape'&&offset(e.p,e.h).distanceTo(p)<r+.5):[]
+ const center=e=>offset(e.p,e.h)
+ function hold(e,seconds,solid=false){
+  if(!e.used||e.hp<=0||e.state==='escape')return
+  if(e.boss)seconds*=.6
+  e.held=max(e.held||0,seconds);if(solid)e.frozen=max(e.frozen||0,seconds)
+  if(e.state!=='stun'){set(e,'stun',seconds);e.marker.visible=false}
+ }
+ function shove(e,v,steer=false){
+  const mass=e.boss?.45:e.rig.elite?.75:1
+  e.kick.addScaledVector(v,mass*(steer?.6:1))
+  if(steer)e.kick.clampLength(0,24)
+ }
+ function lose(points,seconds,fight=false){lure=points&&seconds>0?{points:[].concat(points),life:seconds,fight}:null}
+ function decoy(e){return lure.points.reduce((a,b)=>b.distanceToSquared(e.p)<a.distanceToSquared(e.p)?b:a)}
  function set(e,state,duration=1){e.state=state;e.duration=duration;e.age=0}
  function renew(){
   for(const a of pool)recycle(a)
-  enemies.length=0
+  enemies.length=queue.length=0
   for(const s of pulses)s.orb.visible=s.tail.visible=false
   call.visible=false
  }
  function clear(){
   renew();group.visible=active=false;hud.clear()
-  wave=kills=clears=relayHP=0;event=title='';clock=away=slow=countdown=0
+  wave=kills=clears=relayHP=entries=0;level=threat(1);event=title='';clock=away=slow=countdown=0
  }
  const floor=p=>land.ground(p.x,p.z)
  function sight(a,b,r=.075){
@@ -585,29 +639,34 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
   }
   return null
  }
- function spawn(role,p,index){
+ function spawn(role,p,index,late=false){
   if(!p)return
   const a=reserve(role),{rig}=a
-  const maxHP=rig.leader?310:rig.jet?98:rig.elite?185:72
+  const boss=level.boss&&rig.leader
+  a.size??=rig.scale;rig.scale=a.size*(boss?1.22:1)
+  const maxHP=Math.round((rig.leader?310:rig.jet?98:rig.elite?185:72)*level.health*(boss?1.8:1))
   const e=Object.assign(a,{p,vel:new V(),kick:new V(),aim:new V(),face:Math.atan2(hero.x-p.x,hero.z-p.z),
    maxHP,hp:maxHP,pitch:0,h:rig.scale*1.12,flank:index%2===0?1:-1,swing:index%2===0?-1:1,kind:'hook',
    seed:Math.random()*PI*2,air:rig.jet,flash:0,run:0,stride:2,gait:index*1.23,cool:.84+.411*index,poise:0,
    response:null,fallYaw:0,landing:null,wallAge:1,
-   ranged:1.75+index*.394,againstHero:true,contact:false,blocked:0,floor:floor(p),hop:0,think:0,ignore:index%2===0})
+   boss,ranged:1.75+index*.394,againstHero:true,contact:false,blocked:0,floor:floor(p),hop:0,think:0,ignore:index%2===0})
   enemies.push(e)
-  set(e,'watch',.16+.135*index)
-  if(wave>1&&rig.elite&&e.p.y-e.floor<.5&&!trace(offset(p,1.9),UP,6,.45)){
+  set(e,'watch',.16+.135*(index%6))
+  if((wave>1||late)&&rig.elite&&e.p.y-e.floor<.5&&!trace(offset(p,1.9),UP,6,.45)){
    e.p.y+=4.5;set(e,'dropin',.56)
   }
   animate(e,clock,.016)
  }
- const names={sweep:'Street ambush',hold:'Protect the relay',hunt:'Stop the Warden',sky:'Sky intercept',siege:'Heavy hitters'}
+ const names={sweep:'Street ambush',hold:'Protect the relay',hunt:'Stop the Warden',sky:'Sky intercept',siege:'Heavy hitters',boss:'Warlord incoming',ace:'Warlord overhead'}
  function dispatch(pos,yaw,first=false){
   renew()
   const above=pos.y-floor(pos)>5||floor(pos)<=-4.9
   const bag=['sweep','hold','hunt','siege'].filter(k=>k!==event)
   event=first?'sweep':above?'sky':bag[Math.floor(Math.random()*bag.length)]
-  wave++;title=names[event];won=false;away=0;countdown=0;quota=0
+  // Losing contact repeats the wave. Only a cleared squad raises the threat.
+  wave=clears+1;level=threat(wave)
+  if(level.boss)event=above?'ace':'boss'
+  title=names[event];won=false;entry=0;away=0;countdown=0;quota=0
   grace=first?1.12:.9;relayHP=0
   if(event==='hold'){
    const at=locate(pos,yaw,6.1,-2.5,null)
@@ -615,26 +674,38 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
     call.visible=true;call.position.copy(at);relayHP=100
    }else{event='sweep';title=names[event]}
   }
-  const lineup=first?['raider','raider','enforcer']:
-   event==='sky'?['wing','wing','wing']:
-   event==='hold'?['raider','raider','enforcer','raider']:
-   event==='hunt'?['warden','raider','wing']:
-   event==='siege'?['enforcer','enforcer','raider']:['raider','raider','raider','enforcer']
+  const lineup=squad(first?'first':event,wave)
+  queue=lineup.splice(crowd)
   const range=[5.5,8,13.2,14.4],width=[-.32,-4.5,-4.1,4.2]
   lineup.forEach((role,i)=>{
    const jet=role==='wing'
-   const p=locate(pos,yaw,first?range[i]:jet?17+i*3:9+2.35*i,
-    first?width[i]:[.5,-5.7,5.5,3.8][i]+2*Math.random()-1,
-    jet?(above?[1.1,3.6,-2.1][i]:6):null)
+   const p=locate(pos,yaw,first?range[i]:jet?17+(i%5)*3:9+2.35*(i%5),
+    first?width[i]:[.5,-5.7,5.5,3.8,-9.4,9.1,-2.6][i%7]+2*Math.random()-1,
+    jet||above&&role==='warden'?(above?[1.1,3.6,-2.1,5.2,-.4][i%5]:6+i%3):null)
    if(p)spawn(role,p,i)
+   else if(!first)queue.push(role)
   })
   if(!enemies.length){
    // A narrow alley or a floor with no street access. Re-scan after leaving it.
-   wave--;event='';call.visible=false;countdown=1.5;title='Searching';return
+   queue.length=0;event='';call.visible=false;countdown=1.5;title='Searching';return
   }
   if(event==='hunt'&&!enemies.some(e=>e.rig.leader)){event='sweep';title=names[event]}
   alarm?.(pos,32);alarm?.(enemies[0].p,28)
-  notify?.(title,1.35)
+  if(wave>best){best=wave;try{localStorage.setItem('ironclad.bestWave',best)}catch{}}
+  notify?.('Wave '+wave+'   /   '+title,1.6)
+ }
+ // The rest of a large squad drops in as places open up.
+ function reinforce(dt){
+  if(!queue.length||(entry-=dt)>0||living().length>=min(crowd,3+Math.floor(wave/3)))return
+  const role=queue[0],above=hero.y-floor(hero)>5||floor(hero)<=-4.9
+  entry=.9/level.tempo
+  // Infantry cannot reach a pilot in the sky, so its transport sends wings.
+  const type=above&&(role==='raider'||role==='enforcer')?'wing':role
+  const side=entries++
+  const p=locate(hero,side*2.4,14+side%4*3,0,type==='wing'||above?5+side%3*2:null)
+  if(!p){entry=.6;return}
+  queue.shift();spawn(type,p,side%6,true)
+  if(entries%3===1)notify?.('Reinforcements',.9)
  }
  function start(pos,yaw){
   clear();active=group.visible=true;hero.copy(pos);mid.copy(pos).y+=1
@@ -645,8 +716,9 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
   won=success
   if(success)clears++
   title=success?'Sector secure':event==='hold'&&relayHP<=0?'Relay lost':'Contact lost'
-  countdown=success?5:3.3
-  notify?.(title,1.8)
+  countdown=success?threat(wave).pause:3.3
+  queue.length=0
+  notify?.(success?'Wave '+wave+' cleared   /   Next is harder':title,1.8)
   for(const s of pulses)s.orb.visible=s.tail.visible=false
   for(const e of enemies)if(e.hp>0){set(e,'escape',2.4);e.tag?.hide();e.marker.visible=false}
   if(success)sound.trick?.('clear')
@@ -663,12 +735,13 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
   s.targetHero=e.againstHero;s.dir.copy(e.aim).sub(o).normalize()
   s.tail.quaternion.setFromUnitVectors(new V(0,0,-1),s.dir)
   s.tail.position.copy(o);s.tail.visible=s.orb.visible=true
-  s.life=3;s.speed=e.rig.jet?30:24;s.damage=e.rig.elite?12:8
+  s.life=3;s.speed=(e.rig.jet?30:24)*min(1.5,level.tempo);s.damage=e.rig.elite?12:8
   fx.flash(o,0xff842e,.82,.16);sound.combat?.('hostile')
  }
  function suffer(amount,dir,p,player){
   if(player){
-   const loss=hurt(amount,dir)
+   if(lure)return
+   const loss=hurt(Math.round(amount*level.damage),dir)
    if(loss>0){sound.impact?.();fx.flash(p,0xf79160,1.5,.1)}
   }else if(call.visible){
    relayHP=max(0,relayHP-amount)
@@ -745,6 +818,7 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  }
  function damage(e,amount,dir,type='pulse',point=null){
   if(!active||countdown>0||!e||!e.used||e.hp<=0||!Number.isFinite(amount)||amount<0)return 0
+  if(surge>1&&amount>8){amount*=surge;surge=1;spent?.(offset(e.p,e.h))}
   const dealt=min(e.hp,amount)
   e.hp-=dealt;e.flash=.109;e.poise-=dealt
   const shove=dir?.clone?.()||flat(e.p).sub(flat(hero))
@@ -843,6 +917,8 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  }
  function advanceEnemy(e,dt){
   e.age+=dt;e.cool-=dt;e.ranged-=dt;e.flash-=dt;e.hop-=dt
+  if(e.held>0)e.held-=dt
+  if(e.frozen>0)e.frozen-=dt
   const rig=e.rig
   const dead=e.state==='fall',retreat=e.state==='escape'
   const p=e.p,desired=new V()
@@ -851,13 +927,13 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
    const distanceToHero=hero.distanceTo(p)
    const moving=e.state==='pursue'||e.state==='watch'
    if(moving){
-    e.againstHero=!call.visible||!e.ignore||distanceToHero<2.8
+    e.againstHero=!call.visible||!e.ignore||!!lure?.fight||distanceToHero<2.8
     if(rig.elite){
      if(rig.jet||hero.y-e.floor>3.9||e.floor<=-4.9)e.air=true
      else if(e.air&&e.blocked<=0&&e.p.y-e.floor<.41)e.air=false
     }
    }
-   const focus=e.againstHero?mid:offset(call.position,.72)
+   const focus=e.againstHero?lure?offset(decoy(e),1):mid:offset(call.position,.72)
    const delta=focus.clone().sub(offset(p,e.h)),range=delta.length()
    const flatDir=flat(delta).normalize()
    if(moving||(e.state==='draw'&&e.age<e.duration*.43)||(e.state==='charge'&&e.age<e.duration*.69)){
@@ -877,12 +953,12 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
     const heavy=rig.leader||rig.elite&&e.swing<0
     const reach=heavy?2.34:1.85
     const close=range<reach&&abs(delta.y)<1.17
-    const free=grace<=0&&quota<2
+    const free=grace<=0&&quota<level.attackers&&(!lure||lure.fight||!e.againstHero)
     const aerial=e.air&&e.againstHero
     const standing=e.rig.jet?13.5:reach-.35
     const side=sin(e.seed+clock*1.63)
-    let pace=range>14?5.29:4.09
-    if(aerial)pace=clip(range*.98,5.5,26.8)
+    let pace=(range>14?5.29:4.09)*level.tempo
+    if(aerial)pace=clip(range*.98,5.5,26.8*level.tempo)
     desired.copy(flatDir).multiplyScalar(clip((Math.hypot(delta.x,delta.z)-standing)*2.12,-2.62,pace))
     if(range<12){
      const strafe=(rig.jet?3.5:range<2.85?.37:1.22)*side
@@ -895,10 +971,10 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
     if(free&&close&&e.cool<=0&&sight(offset(p,e.h),focus)){
      e.kind=heavy?'smash':'hook'
      e.swing*=-1;e.contact=false
-     set(e,'draw',heavy?.746:.48);quota++
+     set(e,'draw',(heavy?.746:.48)/min(1.45,level.tempo));quota++
     }else if(free&&e.ranged<=0&&range<59&&range>3.49&&
        (rig.jet||range>10.9||abs(delta.y)>1.87||e.blocked>.402)&&sight(offset(p,e.h),focus)){
-     set(e,'charge',rig.jet?.79:1.04)
+     set(e,'charge',(rig.jet?.79:1.04)/min(1.45,level.tempo))
      e.kind='pulse';quota++
     }
    }else if(e.state==='draw'){
@@ -916,16 +992,16 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
       fx.flash(hotspot,0xff7322,3.3,.28)
      }
      if(range<=(heavy?2.84:1.99)&&abs(delta.y)<1.36&&forward.dot(flatDir)>(heavy?.29:.524)&&sight(offset(p,e.h),focus)){
-       suffer(heavy?17:rig.elite?12:8,forward,focus.clone(),e.againstHero)
+       suffer(e.boss?24:heavy?17:rig.elite?12:8,forward,focus.clone(),e.againstHero)
      }
     }
-    if(e.age>=e.duration){e.cool=1.42;set(e,'recover',rig.elite?.95:.63)}
+    if(e.age>=e.duration){e.cool=1.42/level.tempo;set(e,'recover',(rig.elite?.95:.63)/level.tempo)}
    }else if(e.state==='charge'){
     if(e.age>=e.duration){
-     shot(e);e.ranged=rig.jet?2.48:3.34;set(e,'cast',.44)
+     shot(e);e.ranged=(rig.jet?2.48:3.34)/level.tempo;set(e,'cast',.44)
     }
    }else if(e.state==='stun'||e.state==='recover'||e.state==='cast'){
-    if(e.age>=e.duration)set(e,'pursue')
+    if(e.age>=e.duration&&!(e.held>0))set(e,'pursue')
    }
    // Gentle mutual separation keeps all fighters in reach without stacking.
    if(e.state==='pursue'||e.state==='recover'){
@@ -941,7 +1017,7 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
    e.face=Math.atan2(desired.x,desired.z)
    if(e.air)desired.y=8.2
   }
-  move(e,dt,desired);animate(e,clock,dt)
+  move(e,dt,desired);if(!(e.frozen>0)||dead)animate(e,clock,dt)
   const height=e.p.y-e.floor
   e.shade.visible=height<6;e.shade.position.set(p.x,e.floor+.042,p.z)
   e.shade.scale.set(.4+.26*height,.43,.325+.14*height)
@@ -965,7 +1041,8 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
  function living(){return enemies.filter(e=>e.hp>0&&e.used&&e.state!=='escape')}
  function update(dt,pos,yaw,flying){
   if(!active)return
-  clock+=dt;grace-=dt
+  if(lure&&(lure.life-=dt)<=0)lure=null
+  clock+=dt*rate;grace-=dt
   const rushed=flat(hero).distanceTo(flat(pos))>dt*45&&dt>0
   slow=rushed?0:slow+dt
   hero.copy(pos);mid.copy(pos).y+=1
@@ -973,12 +1050,13 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
    for(const e of enemies)if(e.used)advanceEnemy(e,dt)
    countdown=max(.001,countdown-dt)
    if(countdown<.002&&slow>.3)dispatch(pos,yaw)
-   else hud.status(wave,kills,title,slow>.3?'Next signal   '+Math.ceil(countdown)+'s':'Scanning district',won)
+   else hud.status(wave,best,kills,title,slow>.3?'Next signal   '+Math.ceil(countdown)+'s':'Scanning district',won)
    return
   }
   quota=enemies.filter(e=>e.hp>0&&['draw','charge','strike'].includes(e.state)).length
-  for(const e of enemies)if(e.used)advanceEnemy(e,dt)
-  advanceBolts(dt)
+  for(const e of enemies)if(e.used)advanceEnemy(e,dt*rate)
+  advanceBolts(dt*rate)
+  reinforce(dt)
   const alive=living()
   hud.begin?.()
   alive.sort((a,b)=>a.p.distanceToSquared(hero)-b.p.distanceToSquared(hero))
@@ -989,19 +1067,20 @@ export function makeIncidents({scene,camera,fx,land,trace,sound,notify,hurt,alar
    relayMat.color.setHex(relayHP<35?0xff6239:0x58f6ff)
   }
   if(event==='hold'&&relayHP<=0)resolve(false)
-  else if(!alive.length||event==='hunt'&&!alive.some(e=>e.rig.leader))resolve(true)
-  else{
+  else if(!alive.length&&!queue.length||event==='hunt'&&wave<6&&!alive.some(e=>e.rig.leader))resolve(true)
+  else if(alive.length){
    const distance=min(...alive.map(e=>e.p.distanceTo(hero)))
    away=distance>139?away+dt:0
    if(away>2.82){resolve(false);return}
-   const status=away>.14?'Return to contact':event==='hold'?'Relay   '+relayHP+'%':event==='hunt'?'Elite target':'Hostiles   '+pad(alive.length)
-   hud.status(wave,kills,title,status+'   /   '+Math.round(distance)+' m',false)
+   const status=away>.14?'Return to contact':event==='hold'?'Relay   '+relayHP+'%':event==='hunt'&&wave<6?'Elite target':'Hostiles   '+pad(alive.length+queue.length)
+   hud.status(wave,best,kills,title,status+'   /   '+Math.round(distance)+' m',false)
   }
  }
  function stats(){
   const live=living()
-  return {active,wave,kills,clears,alive:live.length,title,countdown,event,relayHP,
-   enemies:live.map(e=>({type:e.role,pos:e.p.toArray(),hp:e.hp,state:e.state}))}
+  return {active,wave,best,waiting:queue.length,threat:level,kills,clears,alive:live.length,title,countdown,event,relayHP,
+   enemies:live.map(e=>({type:e.role,boss:e.boss,pos:e.p.toArray(),hp:e.hp,maxHP:e.maxHP,state:e.state}))}
  }
- return {get active(){return active},start,clear,update,ray,target,intercept,damage,area,stats}
+ return {get active(){return active},start,clear,update,ray,target,intercept,damage,area,stats,near,center,hold,shove,lose,
+  pace(n){rate=n},empower(n,done=null){surge=n;spent=done}}
 }

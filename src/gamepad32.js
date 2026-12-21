@@ -3,7 +3,7 @@
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
 const bit=n=>1<<n
 const buttons=['Space','KeyC','KeyJ','KeyK',null,'ShiftLeft','beam','pulse',null,'KeyP','AltLeft','Tab','Digit1','Digit3','Digit4','Digit2','KeyW','KeyS','KeyA','KeyD']
-const shifted=['KeyV','KeyE','KeyL','KeyT',null,'ShiftLeft','KeyU','KeyB',null,'KeyP','KeyZ','KeyF','Digit5','KeyQ','KeyX','Digit6']
+const shifted=['KeyV','KeyE','KeyL','KeyT',null,'Signature','KeyU','KeyB',null,'KeyP','KeyZ','KeyF','Digit5','KeyQ','KeyX','Digit6']
 const travel=['KeyI','KeyG','KeyN','KeyO']
 const ps=['×','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3']
 const xbox=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS']
@@ -19,6 +19,7 @@ export function padGuide32(family='xbox',label=''){
   [rt+' / '+lt,'Palm fire / twin beams'],
   ['↑  →  ↓  ←','Chest beam / salvo / hold for fire jets / solar sweep'],
   [l+' + ↑  →  ↓  ←','Shield / hold to tether / shock wave / fracture'],
+  [l+' + '+r,'Signature power, unique to each suit'],
   [x+' / '+y+' / '+rs,'Strike / guard or parry / focus target'],
   [l+' + '+x+' / '+l+' + '+y,'Dodge / lift or throw a car'],
   [l+' + '+b,'Dive slam or drop car'],
@@ -105,15 +106,15 @@ function stick(a,i,j,zone,out,aim){
  out.x=!aim&&Math.abs(x)<.16*Math.abs(y)?0:x*gain
  out.y=!aim&&Math.abs(y)<.16*Math.abs(x)?0:y*gain
 }
-const hudKeys=['LMB','RMB','1','2','3','4','5','6','Q','X']
+const hudKeys=['F','LMB','RMB','1','2','3','4','5','6','Z','X']
 // The manual recreates its text nodes when a tab, trick or practice state
 // changes. Relabel only those nodes, keeping the original keyboard text for
 // instant restoration. Never change which trick is selected or pinned.
 function manualPrompts(doc,keys,replace,original){
  const [a,b,x,y,l,r,lt,rt,back,start,ls,rs]=keys
  const labels={Space:a,C:b,Shift:r,Alt:ls,LMB:rt,RMB:lt,Tab:rs,H:back,
-  W:'stick ↑',S:'stick ↓',A:'stick ←',D:'stick →',U:l+'+'+lt,V:l+'+'+a,Z:l+'+'+ls,
-  F:l+'+'+rs,B:l+'+'+rt,J:x,K:y,L:l+'+'+x,E:l+'+'+b,T:l+'+'+y,Q:l+'↓',X:l+'←',
+  W:'stick ↑',S:'stick ↓',A:'stick ←',D:'stick →',U:l+'+'+lt,K:l+'+'+a,L:l+'+'+ls,
+  J:l+'+'+rs,B:l+'+'+rt,E:x,Q:y,V:l+'+'+x,T:l+'+'+b,G:l+'+'+y,Z:l+'↓',X:l+'←',F:l+'+'+r,R:'→',
   N:back+'+←',O:back+'+→','W A S D':'Left stick','Mouse / ↑ ↓ ← →':'Right stick',
   'C / Left Ctrl':b,'I / Home':back+'+↑','W + Shift':'↑ + '+r,
   '2 / RMB':'→ / '+lt,'1 / 2':'↑ / →','5':l+'↑','6':l+'→'}
@@ -127,7 +128,7 @@ function manualPrompts(doc,keys,replace,original){
   'LMB / RMB':[rt+' / '+lt,rt+' fires palm pulses. Hold '+lt+' for twin beams.'],
   '3 / 4':['↓ / ←','Hold ↓ for fire jets or tap ← for Solar sweep. Hold '+r+' to boost while firing.'],
   'Esc / P':[start,'Pause and resume flight. Press '+b+' to close an open panel.'],
-  R:[start,'Choose Restore city in the pause menu or press '+a+' to retry a failed patrol.'],
+  '⌫':[start,'Choose Restore city in the pause menu or press '+a+' to retry a failed patrol.'],
   M:['Audio','Use Mute all in Settings.'],
   F3:['Graphics','Use FPS counter in Settings.'],
   '1 – 9':[l+' / '+r,'Preview the previous or next suit.'],
@@ -141,7 +142,7 @@ function manualPrompts(doc,keys,replace,original){
      const desc=el.nextElementSibling
      if(!desc)return
      const key=original(el)
-     const override=key==='G'?(original(desc).startsWith('Coney')?
+     const override=key==='8'||key==='G'&&!original(desc).startsWith('Face')?(original(desc).startsWith('Coney')?
        [back+'+↓','Coney Pier. Press '+x+' to select a ride at the gate and '+y+' to board or exit. Use the right stick to look around.']:
        [x,'Open the hangar to preview suits. Press '+b+' to return to the menu.']):
        key==='← / →'?[key,'Browse suits in the hangar. Press '+a+' to equip.']:overrides[key]
@@ -186,7 +187,7 @@ function padUI(doc){
    const [a,,x,y,l,r,lt,rt,back,,,rs]=keys
    doc.body.dataset.input='gamepad'
    doc.body.dataset.pad=profile.family
-   const prompts=[a,r,l+'+'+lt,l+'+'+a,back,x,y,l+'+'+x,rs,back]
+   const prompts=[a,r,l+'+'+r,l+'+'+lt,l+'+'+a,back,x,y,l+'+'+x,l+'+'+r,rs,back]
    doc.querySelectorAll('#hints > div > span').forEach((el,i)=>set(el,prompts[i]))
    for(const [sel,key] of [['#help kbd',back],['#gallery kbd',x],['#equipArmor kbd',a],['#ko kbd',a],['#ride > kbd',y],['#rideChoice kbd',x]])set(doc.querySelector(sel),key)
    if(typeof MutationObserver!=='undefined'){
@@ -203,7 +204,7 @@ function padUI(doc){
    }
    // Keep the original text used by cooldown timers. Only label a ready skill.
    if(equip&&typeof MutationObserver!=='undefined'){
-     const labels=[rt,lt,'↑','→','↓','←',l+'↑',l+'→',l+'↓',l+'←']
+     const labels=[l+'+'+r,rt,lt,'↑','→','↓','←',l+'↑',l+'→',l+'↓',l+'←']
      const items=[...equip.querySelectorAll('div > span')]
      function refresh(){
        items.forEach((el,i)=>{
