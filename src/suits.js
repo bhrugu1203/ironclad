@@ -89,14 +89,37 @@ const TAU=2*PI
 const clip=x=>max(0,min(1,x))
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 const white=new T.Color(0xffffff)
-function panelSet(index){
-  const rgb=finishes[index].map((c,i)=>{
+const inks=index=>finishes[index].map((c,i)=>{
     const col=new T.Color(c)
     if(i===7||i===8)col.lerp(white,i===7?.06:.28).multiplyScalar(2.5)
+    // Keep every slot distinct, so a repaint can find its vertices again.
+    col.b+=i*.0004
     return col
+})
+// Swap the baked plate colours of a suit that has already been built.
+const built=new Map()
+export function repaint(index){
+  const modules=built.get(index);if(!modules)return
+  const fresh=inks(index)
+  let mat=null,old=null
+  for(const {mesh} of modules)mesh.traverse(m=>{
+    const color=m.geometry?.attributes.color
+    if(!color||!m.material?.userData.rgb)return
+    mat=m.material;old=mat.userData.rgb
+    const a=color.array
+    for(let i=0;i<a.length;i+=3)for(let k=0;k<old.length;k++){
+      const c=old[k]
+      if(Math.abs(a[i]-c.r)<1.5e-4&&Math.abs(a[i+1]-c.g)<1.5e-4&&Math.abs(a[i+2]-c.b)<1.5e-4){fresh[k].toArray(a,i);break}
+    }
+    color.needsUpdate=true
   })
+  if(mat)mat.userData.rgb=fresh
+}
+function panelSet(index){
+  const rgb=inks(index)
   const mat=new T.MeshStandardMaterial({metalness:.64,roughness:.27,side:T.DoubleSide,vertexColors:true})
   mat.name='SteelGear'+index
+  mat.userData.rgb=rgb
   mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
       float peak=max(vColor.r,max(vColor.g,vColor.b));
@@ -887,7 +910,7 @@ export function suitRig(rig){
     if(idx===index)return
     for(const {mesh,parent} of parts)parent.remove(mesh)
     idx=index
-    if(!packages.has(index))packages.set(index,buildAccessories(index,rig))
+    if(!packages.has(index)){packages.set(index,buildAccessories(index,rig));built.set(index,packages.get(index))}
     parts=packages.get(index)
     for(const {mesh,parent} of parts)parent.add(mesh)
     recovery=flight=k.rotor=k.brake=0

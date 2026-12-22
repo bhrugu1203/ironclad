@@ -20,6 +20,7 @@ export const actionsList=[
  ['Tab','Focus target','Tab'],
  ['KeyI','Return to tower','KeyI'],
  ['KeyG','Coney Pier','Digit8'],
+ ['Photo','Photo mode','Digit9'],
  ['KeyR','Restart','Backspace']
 ]
 // Movement, menus and the number row stay put. They can't be reassigned.

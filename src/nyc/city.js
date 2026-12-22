@@ -43,7 +43,7 @@ function overpasses(map){
 }
 export function newYork(scene,map){
   const climate=scene.userData.climate,wet=(x,z)=>!inCore(x,z)&&(reserved(x,z)||!map.land(x,z))
-  const uniforms={nycDusk:climate.dusk,nycTime:climate.clock,nycWet:climate.wetness,nycTiles:{value:null},nycTileArea:{value:new T.Vector4()}}
+  const uniforms={nycDusk:climate.dusk,nycTime:climate.clock,nycWet:climate.wetness,nycSnow:climate.cover,nycTiles:{value:null},nycTileArea:{value:new T.Vector4()}}
   const facade=facadeMaterial(uniforms),root=new T.Group();root.name='New York City';scene.add(root)
   const decks=overpasses(map),sights=landmarks(map)
   // Neighbourhoods -----------------------------------------------------------

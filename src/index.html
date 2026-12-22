@@ -34,6 +34,7 @@
  <header>
   <div class="brand"><svg aria-hidden="true"><use href="#i-wing"/></svg><span>IRONCLAD</span></div>
   <div class="tools">
+   <button id="careerChip" title="Garage" aria-label="Garage" aria-haspopup="dialog" aria-controls="garage"><svg aria-hidden="true"><use href="#i-field"/></svg><span>Level 1</span></button>
    <button id="settingsOpen" title="Settings [,]" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings32"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.8 1.8 1 2.7-.85 2 3.5-2.1 2v3.1l2.1 2-2 3.5-2.7-.85-1.8 1L14 22h-4l-.6-2.8-1.8-1-2.7.85-2-3.5 2.1-2v-3.1l-2.1-2 2-3.5 2.7.85 1.8-1Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
    <button id="pauseSettings" class="paused" title="Settings [,]" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings32"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.8 1.8 1 2.7-.85 2 3.5-2.1 2v3.1l2.1 2-2 3.5-2.7-.85-1.8 1L14 22h-4l-.6-2.8-1.8-1-2.7.85-2-3.5 2.1-2v-3.1l-2.1-2 2-3.5 2.7.85 1.8-1Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
    <button id="stats" title="Statistics" aria-label="Statistics" aria-haspopup="dialog" aria-controls="statistics"><svg aria-hidden="true"><use href="#i-stats"/></svg><span>Statistics</span></button>
@@ -60,6 +61,7 @@
   <h2 class="paused">Paused</h2>
   <div class="actions">
    <button id="start" disabled><span>Starting systems</span><small>Patrol Manhattan</small><i><svg aria-hidden="true"><use href="#i-flight"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+   <button id="story"><span>Missions</span><small>Story, arcade, time trials</small><i><svg aria-hidden="true"><use href="#i-all"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="patrol"><span>City patrol</span><small>Stop Syndicate crews</small><i><svg aria-hidden="true"><use href="#i-badge"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="invasion"><span>Invasion</span><small>Stop the Obsidian Syndicate</small><i><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 20a9.5 9.5 0 1 1 10 0M5 12a7 7 0 1 1 14 0M12 9v13m-4-7 4-6 4 6"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
    <button id="course"><span>Gate run</span><small>Race the clock</small><i><svg aria-hidden="true"><use href="#i-gate"/></svg></i><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -82,6 +84,7 @@
    <div id="suitLabel">01 / 27</div>
    <strong id="suitName">Firstborn</strong>
    <div id="spec">Balanced</div>
+   <div id="suitLock" hidden></div>
   </div>
   <button id="next" title="Next armor" aria-label="Next armor"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
  </section>
@@ -92,10 +95,15 @@
   <button id="equipArmor" type="button">Equip suit <kbd>Enter</kbd></button>
  </div>
 </main>
+<p id="tipLine"></p>
+<div id="toasts" role="status"></div>
+<div id="photoBar" hidden><span>WASD to move, drag to look, scroll to zoom, Q and E to tilt</span><button data-look>Look: <span>Natural</span></button><button data-save>Save photo</button><button data-exit>Done</button></div>
 <div id="ride" hidden><span id="rideChoice" hidden><kbd>Y</kbd> Next ride</span><kbd>Enter</kbd><span></span></div>
 <div id="hud">
  <div class="suitinfo"><svg aria-hidden="true"><use href="#i-wing"/></svg><span id="suitHud"></span><small id="stance"></small></div>
- <div id="race"></div><div id="marker"></div>
+ <div id="race"></div><div id="tags" aria-hidden="true"></div><div id="marker"></div>
+ <div id="mission" hidden role="status"><b id="missionText"></b><small></small><div id="missionBar" hidden><i></i></div></div>
+ <aside id="ora" hidden role="status"><i aria-hidden="true"></i><b>ORA</b><p></p></aside>
  <div id="reticle"><i></i></div>
  <div id="bottom">
   <div class="meters">
@@ -209,6 +217,9 @@
  <div id="milestones"></div>
  <div class="logNote"><span>Area includes damaged bridge decks and estimated floor space lost.</span><span id="statsStorage"></span></div>
 </dialog>
+<dialog id="garage" class="board-dialog" aria-label="Garage"></dialog>
+<dialog id="board" class="board-dialog" aria-label="Missions"></dialog>
+<dialog id="debrief" class="board-dialog" aria-label="Mission result"></dialog>
 <div id="error" hidden></div>
 <script id="sky" type="text/plain">SKY_TEXTURE</script>
 <script id="nyc" type="text/plain">NYC_MAP</script>

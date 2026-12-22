@@ -6,10 +6,16 @@ IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [M
 
 - About 64,000 buildings, the real street grid, parks, shoreline and bridges of Manhattan and its surroundings, built from map data
 - Landmarks including the Empire State Building, Chrysler Building, One World Trade Center, the Statue of Liberty and five suspension bridges
-- Supersonic flight, a 3,600 m ceiling and a map dial with neighborhood names
+- Supersonic flight, a climb to 12,000 m at the edge of space and a map dial with neighborhood names
 - Fictional Calder Tower in Midtown, with a rooftop landing pad
 - 27 redesigned and renamed suits. They share the same basic moves, and each has one signature power of its own
 - Endless patrol squads that grow in number, health and speed, with a boss every fifth wave
+- A nine-mission story against Viktor Hale and the Obsidian Syndicate, with drones, gunships, walkers and a siege robot
+- Survival, Dogfight, Rescue ops and four time trials with medals and a ghost of your best run
+- Garage with suit licenses, upgrades and custom paint, plus levels, daily contracts and achievements
+- ORA, the helmet assistant, who teaches the controls and talks through missions in on-screen text
+- Snow, an orbital station and a harbor floor you can dive to
+- Photo mode with five looks and PNG export
 - Its own look: New York street-sign menus and helmet display, a new wordmark, and a hangar over the Manhattan skyline
 - A new keyboard layout that can be remapped in Settings
 
@@ -26,6 +32,7 @@ IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [M
 | B | Air dash | K / U / L | Flip / loop / reversal |
 | 1–7 | Suit abilities | J | Flight on or off |
 | Tab | Focus a target | H | Full manual |
+| 9 | Photo mode | C over water | Dive under |
 
 Gamepad: LB + RB fires the signature power. Touch: tap the star.
 

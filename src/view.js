@@ -84,7 +84,8 @@ export async function makeView(canvas,video) {
   scene.add(sun,sun.target,rim,hemi)
   const dusk={value:0}
   const weather=seasonalLight(scene,sun,rim,hemi,lightDir,dusk)
-  const climate={...scene.userData.climate,hazeColor:{value:scene.fog.color}}
+  const space={value:0},high={value:0},deepFog=new T.Color(0x0d4a4c)
+  const climate={...scene.userData.climate,space,high,hazeColor:{value:scene.fog.color}}
   // A distant skyline sits past the navigable islands. Use the same
   // angular silhouette for the horizon seen beyond the water plane.
   const horizon=`
@@ -109,7 +110,7 @@ export async function makeView(canvas,video) {
   const skybox=new T.Mesh(new T.SphereGeometry(3000,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false, uniforms:{tex:{value:sky},...climate},
     vertexShader:`varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 v;uniform sampler2D tex;uniform float dusk;
+    fragmentShader:`varying vec3 v;uniform sampler2D tex;uniform float dusk,space,high,under;
     ${horizon}
     void main(){
       vec3 d=normalize(v);
@@ -142,6 +143,20 @@ export async function makeView(canvas,video) {
       }
       c=canopy(c,d,dusk);
       if(d.y<.16)c=mix(coast(d,dusk),c,smoothstep(.002,.16,d.y));
+      // Above the weather the horizon falls away and the stars come out.
+      if(space>0.){
+        float e=d.y+high/34000.;
+        float air=exp(-max(e,0.)*mix(5.,24.,space));
+        vec3 grid=floor(d*210.);float star=key(dot(grid,vec3(1.,57.3,113.7)));
+        vec3 local=fract(d*210.)-.5;
+        vec3 dark=vec3(.0015,.0025,.007)+vec3(.8,.9,1.)*2.4*step(.9965,star)*(1.-smoothstep(.05,.42,length(local)))*(.25+.75*fract(star*917.));
+        dark+=vec3(.05,.045,.075)*pow(max(0.,1.-abs(dot(d,normalize(vec3(.42,.62,.66))))*2.6),2.)*(.5+cloud.r);
+        vec3 limb=mix(vec3(.07,.24,.82),mix(vec3(.62,.84,1.1),vec3(1.2,.7,.5),dusk),pow(air,3.));
+        vec3 s=dark*(1.-air)+limb*air+vec3(4.,3.6,3.)*smoothstep(.9993,.99985,glow)+vec3(.5,.42,.3)*pow(glow,240.);
+        vec3 globe=mix(mix(c,vec3(.12,.27,.42),.45),limb,exp(min(e,0.)*30.));
+        c=mix(c,mix(globe,s,smoothstep(-.002,.002,e)),space);
+      }
+      if(under>.5)c=mix(hazeColor,vec3(.16,.62,.62),smoothstep(.1,1.,d.y)*.8);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -150,12 +165,13 @@ export async function makeView(canvas,video) {
   skybox.renderOrder=-100;scene.add(skybox)
   const mirror=new T.PerspectiveCamera(),reflected=new T.WebGLRenderTarget(768,432)
   const reflection=new T.Matrix4(),refStrength={value:0}
-  const water=new T.Mesh(new T.PlaneGeometry(64000,64000), new T.ShaderMaterial({
+  const water=new T.Mesh(new T.PlaneGeometry(72000,72000), new T.ShaderMaterial({
+    side:T.DoubleSide,
     uniforms:{...climate,landMask:{value:null},landArea:{value:new T.Vector4(0,0,1,1)},landTiles:{value:null},landTileArea:{value:new T.Vector4(0,0,1,1)},floodFront:{value:0},t:{value:0},pilot:{value:new V()},wake:{value:new V()},sky:{value:sky},ref:{value:reflected.texture},transform:{value:reflection},amount:refStrength},vertexShader:`
     varying vec3 w;
     void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader:`
-    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront;uniform sampler2D landMask,landTiles;uniform vec4 landArea,landTileArea;uniform sampler2D sky,ref;uniform mat4 transform;
+    varying vec3 w;uniform vec3 pilot,wake;uniform float t,amount,dusk,floodFront,space;uniform sampler2D landMask,landTiles;uniform vec4 landArea,landTileArea;uniform sampler2D sky,ref;uniform mat4 transform;
     ${horizon}
     float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);}
@@ -165,6 +181,17 @@ export async function makeView(canvas,video) {
         if(w.y<=0.||travel>floodFront+1.4*noise(w.xz*.19+t*.44))discard;
       }
       vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
+      if(dist>34000.)discard;
+      if(!gl_FrontFacing){
+        // The surface from below: a bright window straight up, then haze.
+        float a=noise(w.xz*.5+t*.6)+noise(w.xz*1.3-t*.5)*.6,light=pow(1.-abs(a-.8),6.);
+        vec3 c=mix(vec3(.03,.22,.23),vec3(.28,.72,.7),smoothstep(.55,.95,-v.y))+vec3(.5,.62,.52)*light*smoothstep(.2,.9,-v.y);
+        c=mix(c,hazeColor,1.-exp(-dist*.022));
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return;
+      }
       // Five metres of quay are thinner than one depth step far away.
       vec2 chart=(w.xz-landArea.xy)*landArea.zw;
       if(dist>900.&&chart.x>0.&&chart.x<1.&&chart.y>0.&&chart.y<1.&&texture2D(landMask,chart).a>.5
@@ -197,7 +224,8 @@ export async function makeView(canvas,video) {
       c+=vec3(1.,.61,.28)*pow(clamp(dot(sunDir,d),0.,1.),280.)*3.5*(1.-storm);
       c+=vec3(.51,.78,.85)*fall*(wedge*.79+abs(radial)*.135)*(.33+n*.81);
       c=mix(c,hazeColor,(1.-exp(-dist*(.00007+.0005*rain+.0011*mist)))*.9);
-      if(dist>2600.)c=mix(c,coast(-v,dusk),smoothstep(2600.,13000.,dist));
+      if(dist>2600.)c=mix(c,coast(-v,dusk),smoothstep(2600.,13000.,dist)*(1.-.75*space));
+      c=mix(c,mix(vec3(.02,.075,.15),vec3(.07,.2,.38),smoothstep(9000.,33000.,dist))*mix(1.,.75,dusk),space*.9);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -246,9 +274,17 @@ export async function makeView(canvas,video) {
   function render(time,where,speed=0,turn=0,velocity){
     const updateShelter=dirty
     if(weather.update(time))dirty=true
+    const up=camera.position.y,deep=!!scene.userData.submerged&&up<(scene.userData.flood?.level??-5.02)
+    high.value=Math.max(0,up);space.value=deep?0:T.MathUtils.smoothstep(up,2600,9500)
+    scene.fog.density*=1-.86*T.MathUtils.smoothstep(up,900,7000)
+    climate.under.value=+deep
+    if(deep){scene.fog.color.copy(deepFog).multiplyScalar(dusk.value?.6:1);scene.fog.density=.021}
+    // Depth precision follows the view: metres at street level, kilometres in orbit.
+    const near=up>3000?.4:.07,far=up>3000?36000:14000
+    if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix()}
     weather.hide()
     const uniforms=water.material.uniforms
-    water.position.y=scene.userData.flood?.level??-5.02
+    water.position.set(space.value?camera.position.x:0,scene.userData.flood?.level??-5.02,space.value?camera.position.z:0)
     uniforms.floodFront.value=scene.userData.flood?.front??0
     uniforms.pilot.value.copy(where)
     const vx=velocity?.x||0,vz=velocity?.z||0
@@ -265,7 +301,7 @@ export async function makeView(canvas,video) {
     }
     const nyc=scene.userData.nyc,nearRiver=nyc?nyc.nearWater(where.x,where.z)&&camera.position.y<260:Math.abs(where.z)<170
     shoreFade=T.MathUtils.clamp(shoreFade+(nearRiver?1:-1)*.03,0,1)
-    refStrength.value=!reflections||scene.userData.inTunnel?0:shoreFade
+    refStrength.value=!reflections||scene.userData.inTunnel||deep?0:shoreFade
     if(refStrength.value===0)stamp=-Infinity
     else if(time<stamp||time-stamp>=1/(reflections===2?45:28)||
       camera.position.distanceToSquared(refEye)>2.25||Math.abs(camera.quaternion.dot(refAngle))<.99972||

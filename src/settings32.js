@@ -15,7 +15,7 @@ function defaults(preset){
 const fresh=()=>({
  video:{...defaults('ultra'),adaptive:true,meter:false},
  audio:{master:1,ambience:1,flight:1,effects:1,ui:1,muted:false},
- controls:{sensitivity:1,deadzone:.16,invertY:false,enabled:true}
+ controls:{sensitivity:1,deadzone:.16,invertY:false,enabled:true,mouse:1,invertMouse:false}
 })
 const by=id=>document.getElementById(id)
 const audioRows=[['master','Master volume','All in-game audio'],['ambience','Ambience','Wind, water and rides'],['flight','Flight','Turbines, boost and tricks'],['effects','Effects','Attacks, debris and impacts'],['ui','Interface','Menus and suit assembly']]
@@ -40,7 +40,7 @@ export function readOptions(){
     if(Object.hasOwn(selectOptions,id)&&!selectOptions[id].some(([n])=>v===n))continue
     if(typeof v==='number'&&!Number.isFinite(v))continue
     if(group==='audio'&&typeof v==='number'&&(v<0||v>1))continue
-    if(id==='deadzone'&&(v<.04||v>.35)||id==='sensitivity'&&(v<.3||v>2.5))continue
+    if(id==='deadzone'&&(v<.04||v>.35)||(id==='sensitivity'||id==='mouse')&&(v<.3||v>2.5))continue
     s[group][id]=v
   }
  }catch{}
@@ -83,6 +83,8 @@ export function makeOptions({model,layout,sound,graphics,muted,meter,before}){
   </section>
   <section id="s-keys" role="tabpanel" aria-labelledby="s-tab-keys" hidden>
     <p>Click a key, then press the new one. If it is taken, the two actions swap. W A S D, Space, C, Shift and 1–7 stay fixed. The flight manual lists the default keys.</p>
+    ${range('mouse','Mouse sensitivity','Look and aim',30,250,5)}
+    <div class="s-pairs">${check('invertMouse','Invert mouse Y')}</div>
     <div class="keyGrid">${actionsList.map(([code,name])=>'<div class="keyRow"><span>'+name+'</span><button data-bind="'+code+'" aria-label="Change key for '+name+'"></button></div>').join('')}</div>
   </section>
   <section id="s-controls" role="tabpanel" aria-labelledby="s-tab-controls" hidden>

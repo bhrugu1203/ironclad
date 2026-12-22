@@ -5,7 +5,7 @@ import {CORE} from './map.js'
 // evaluated in metres on the wall, box-filtered against the pixel footprint
 // and faded to its own average, so a skyline ten kilometres away is steady.
 const common=`
-uniform float nycDusk,nycTime,nycWet;
+uniform float nycDusk,nycTime,nycWet,nycSnow;
 float nh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nn(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(a),nh(a+vec2(1,0)),f.x),mix(nh(a+vec2(0,1)),nh(a+1.),f.x),f.y);}
 `
@@ -104,6 +104,7 @@ export function facadeMaterial(uniforms,wound=null){
     tone*=.76+.28*nn(vCity.xz*.16+seed*31.)+.17*grain;
     float seam=bandpass(fract(vCity.x/7.),.0,.03,fwidth(vCity.x/7.))+bandpass(fract(vCity.z/9.),.0,.024,fwidth(vCity.z/9.));
     tone*=1.-.16*clamp(seam,0.,1.);nRough=mix(.95,.42,nycWet);
+    float settled=nycSnow*smoothstep(.05,.45,nn(vCity.xz*.23+seed*9.)+.25);tone=mix(tone,vec3(.72,.77,.84),settled*.92);nRough=mix(nRough,.9,settled);
   }else{
     bool curtain=style<.5||abs(style-4.)<.5;
     float bay=curtain?(1.45+1.6*seed2):style<2.5&&style>1.5?1.9+.6*seed2:2.5+1.4*seed2;
@@ -218,6 +219,9 @@ export function groundMaterial(uniforms,map,far){
   diffuseColor.rgb*=1.-close*dark*.3*smoothstep(.055,.0,abs(nn(vCity.xz*.21+7.)-.5));
   float puddle=nycWet*smoothstep(.44,.66,n1)*(1.-green);
   nRough=mix(.93,.09,puddle);diffuseColor.rgb*=1.-.38*nycWet*(1.-green*.5);
+  // Snow holds on lawns and pavements first. Traffic keeps the lanes grey.
+  float settled=nycSnow*clamp(mix(.95,.34,dark*(1.-green))+.35*(n1-.5),0.,1.);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),settled);nRough=mix(nRough,.93,settled);
   // Street lamps pool on the pavement every thirty metres after sunset.
   vec2 lampCell=fract(vCity.xz/31.)-.5;
   float pool=${far?'.42':'mix(.42,exp(-dot(lampCell,lampCell)*15.)*1.25,1.-smoothstep(200.,800.,length(vViewPosition)))'};

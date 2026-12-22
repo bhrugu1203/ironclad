@@ -62,7 +62,7 @@ export function signaturePowers(o){
  const incidents=actions.incidents,shown=[],jobs=[],shots=[]
  let suit=0,kit=null,cool=0,active=0,tempo=1,rail=null,ghosted=null,count=0
  const dmg=()=>kit.damage
- const world=()=>({invasion:o.invasion(),deck:o.deck()})
+ const world=()=>({invasion:o.invasion(),deck:o.deck(),syn:o.syndicate?.()})
 
  // ---- short-lived visuals ----
  function show(node,life,tick){
@@ -167,6 +167,12 @@ export function signaturePowers(o){
      const p=new V().fromArray(f.aim)
      if(p.distanceTo(center)<r)list.push({get p(){return p.clone()},alive:true,key:p,size:1,hit:(n,d)=>deck.damage(p,1.2,d),hold(){},shove(){}})
    }
+   const {syn}=world()
+   if(syn)for(const u of syn.near(center,r))list.push({
+     get p(){return syn.mid(u)},get alive(){return u.hp>0},key:u,size:Math.max(1,u.radius*.7),
+     hit:(n,d)=>syn.wound(u,n*dmg()*1.15,d,syn.mid(u)),
+     hold:s=>{if(!u.boss)u.hold=Math.max(u.hold,s)},shove:v=>{if(!u.boss)u.vel.addScaledVector(v,.5)}
+   })
    return list.sort((a,b)=>a.p.distanceToSquared(center)-b.p.distanceToSquared(center))
  }
  const middle=u=>u.pos.clone().addScaledVector(up,u.ground?u.height*.5:0)
@@ -179,7 +185,8 @@ export function signaturePowers(o){
      if(floor&&q.distanceTo(pos)<wreck+7)q.y=Math.max(q.y,floor.y+wreck*.86)
      if(breakAt(q,wreck,dir.clone()))debris.hit(p,up,Math.min(2,.5+wreck*.12),wreck>6)
    }
-   const {invasion,deck}=world()
+   const {invasion,deck,syn}=world()
+   if(syn&&r>wreck)for(const u of syn.near(p,r))syn.wound(u,amount*dmg()*.9,dir.clone(),syn.mid(u))
    if(invasion.active&&r>wreck)invasion.damage(p,r*.7,dir.clone())
    if(deck?.active&&r>wreck)deck.damage(p,r*.7,dir.clone())
  }

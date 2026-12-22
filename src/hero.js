@@ -1749,7 +1749,7 @@ export function createHero(scene) {
     const steps=({low:4,medium:5,high:7,ultra:9})[name]||9;
     for(const t of jetTaps)t.value=steps;
   }
-  return {...rig,update,setSuit,quality,assembly,material:armor.material,
+  return {...rig,update,setSuit,quality,repaint(){armor.set(suit)},assembly,material:armor.material,
     armorMaterial(i){const a=armorMaterial();a.set(i);return a.material},
     get stridePhase(){return motion.phase},
   };

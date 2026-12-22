@@ -88,7 +88,7 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
      if(action==='idle'||action==='pulse'||action==='beam'||action==='block')change('hurt')
      sound.combat('hurt')
    }
-   const loss=Math.max(1,Math.round(amount));hp=Math.max(0,hp-loss);bruised=4.8;invuln=.25
+   const loss=Math.max(1,Math.round(amount*(kit?.armor??1)));hp=Math.max(0,hp-loss);bruised=4.8;invuln=.25
    fx.flash(eye(),0xff5421,1.31,.16);kick(.105,.18)
    if(dir)vel.addScaledVector(dir,Math.min(5,loss*.39))
    if(!hp){effects.reset();drop();change('ko');sound.combat('ko');knocked()}

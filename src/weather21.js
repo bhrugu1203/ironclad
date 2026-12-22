@@ -2,14 +2,15 @@ import * as T from 'three'
 
 // Shared by the sky, concrete, glass, street puddles, volumetric pass and rain.
 // All colors on this side of the final ACES pass are scene-linear.
-const modes=['auto','clear','cloudy','rain','mist']
+const modes=['auto','clear','cloudy','rain','mist','snow']
 const presets={
- clear:[0,0,0,.015], cloudy:[.74,0,.09,.04],
- rain:[1,1,.28,1], mist:[.33,0,.95,.43]
+ clear:[0,0,0,.015,0], cloudy:[.74,0,.09,.04,0],
+ rain:[1,1,.28,1,0], mist:[.33,0,.95,.43,0], snow:[.8,0,.42,.2,1]
 }
 const cycle=[
  [0,'clear'],[15,'clear'],[43,'cloudy'],[54,'cloudy'],
- [78,'rain'],[104,'rain'],[130,'mist'],[147,'mist'],[185,'clear']
+ [78,'rain'],[104,'rain'],[130,'mist'],[147,'mist'],[185,'clear'],
+ [215,'clear'],[232,'snow'],[268,'snow'],[296,'clear']
 ]
 const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp
 
@@ -19,7 +20,7 @@ function forecast(t,out){
   const phase=t%cycle.at(-1)[0]
   for(let i=1;i<cycle.length;i++)if(phase<=cycle[i][0]){
     const [a,from]=cycle[i-1],[b,to]=cycle[i],u=smooth(phase,a,b)
-    for(let k=0;k<4;k++)out[k]=lerp(presets[from][k],presets[to][k],u)
+    for(let k=0;k<5;k++)out[k]=lerp(presets[from][k],presets[to][k],u)
     if(from==='rain')out[3]=lerp(1,presets[to][3],u*u*u)
     return
   }
@@ -192,12 +193,50 @@ function droplets(scene,climate) {
   rings.name='Weather / Surface ripples'
   rings.frustumCulled=false;rings.renderOrder=23;rings.visible=false
   scene.add(rings)
+  // Snowflakes share the rain field, fall slowly and wander.
+  const flurry=new T.InstancedBufferGeometry()
+  flurry.setAttribute('position',geometry.getAttribute('position'));flurry.setAttribute('aSeed',geometry.getAttribute('aSeed'));flurry.setIndex(geometry.index)
+  const flakes=new T.Mesh(flurry,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{...climate,...cover.uniforms},
+    vertexShader:`
+      attribute vec4 aSeed;
+      uniform float clock,snow;
+      varying vec2 uvFlake;
+      varying float brightness;
+      ${cover.sample}
+      void main(){
+        gl_Position=vec4(0.,2.,0.,1.);brightness=0.;uvFlake=vec2(0.);
+        vec3 cells=vec3(46.,30.,46.);
+        float speed=1.3+aSeed.w*1.5;
+        vec3 p=aSeed.xyz*cells+vec3(-clock*1.7+.9*sin(clock*.8+aSeed.w*40.),-speed*clock,-clock*.7+.9*cos(clock*.7+aSeed.x*40.));
+        vec3 q=mod(p-cameraPosition+.5*cells,cells)-.5*cells;
+        p=q+cameraPosition;
+        float d=length(q);
+        if(d<.7||d>22.||p.y<surface(p.xz)+.04)return;
+        vec4 v=viewMatrix*vec4(p,1.);
+        uvFlake=vec2(position.x,position.y*2.-1.);
+        v.xy+=uvFlake*(.016+.03*aSeed.y*aSeed.y+.0011*d);
+        gl_Position=projectionMatrix*v;
+        brightness=snow*(.5+.45*aSeed.z)*smoothstep(.7,2.2,d)*(1.-smoothstep(13.,22.,d));
+      }`,
+    fragmentShader:`
+      uniform float dusk;
+      varying vec2 uvFlake;
+      varying float brightness;
+      void main(){gl_FragColor=vec4(mix(vec3(.93,.96,1.),vec3(1.,.86,.83),dusk),brightness*(1.-smoothstep(.25,1.,length(uvFlake))));}`
+  }))
+  flakes.name='Weather / Snow'
+  flakes.frustumCulled=false;flakes.renderOrder=24;flakes.visible=false
+  scene.add(flakes)
   return {
-    hide(){streaks.visible=rings.visible=false},
+    hide(){streaks.visible=rings.visible=flakes.visible=false},
     show(renderer,camera,city,blocks,dirty){
-      const amount=climate.rain.value
-      if(amount<.003)return
+      const amount=climate.rain.value,snow=climate.snow.value
+      if(amount<.003&&snow<.003||climate.under.value)return
       cover.redraw(renderer,scene,camera,city,blocks,climate.clock.value,dirty)
+      if(snow>=.003){flurry.instanceCount=Math.floor(count*.62*(.2+.8*snow));flakes.visible=true}
+      if(amount<.003)return
       width.value=renderer.domElement.width
       geometry.instanceCount=Math.floor(count*(.27+.73*amount))
       ripples.instanceCount=Math.floor(geometry.instanceCount*.105)
@@ -208,10 +247,10 @@ function droplets(scene,climate) {
 }
 
 export function seasonalLight(scene,sun,rim,hemi,sunDir,dusk){
-  const storm={value:0},rain={value:0},mist={value:0},wetness={value:0},wind={value:new T.Vector2()},clock={value:0}
-  const climate=scene.userData.climate={storm,rain,mist,wetness,wind,clock,dusk,sunDir:{value:sunDir}}
+  const storm={value:0},rain={value:0},mist={value:0},wetness={value:0},snow={value:0},cover={value:0},under={value:0},wind={value:new T.Vector2()},clock={value:0}
+  const climate=scene.userData.climate={storm,rain,mist,wetness,snow,cover,under,wind,clock,dusk,sunDir:{value:sunDir}}
   const drops=droplets(scene,climate)
-  const shared=[storm,rain,mist,wetness],start=[...presets.clear],target=[...presets.clear]
+  const shared=[storm,rain,mist,wetness,snow],start=[...presets.clear],target=[...presets.clear]
   let city,blocks,mode='auto',elapsed=0,stamp=null,blend=0
   const atmosphere=new T.Color(),sky=new T.Color(),ground=new T.Color()
   const direction=new T.Vector3(),key=new T.Color(),fill=new T.Color()
@@ -246,16 +285,19 @@ export function seasonalLight(scene,sun,rim,hemi,sunDir,dusk){
     const dt=stamp===null?0:Math.max(0,Math.min(.25,time-stamp))
     stamp=time;elapsed+=dt;clock.value=elapsed
     if(mode==='auto')forecast(elapsed,target)
-    else for(let i=0;i<4;i++)target[i]=presets[mode][i]
+    else for(let i=0;i<5;i++)target[i]=presets[mode][i]
     blend=Math.min(1,blend+dt/2.1)
     const u=smooth(blend,0,1)
-    for(let i=0;i<4;i++)shared[i].value=lerp(start[i],target[i],u)
+    for(let i=0;i<5;i++)shared[i].value=lerp(start[i],target[i],u)
+    // Snow settles over half a minute and melts more slowly.
+    cover.value=Math.max(0,Math.min(1,cover.value+(snow.value>.5?dt/24:-dt/50)))
     return apply()
   }
   function set(key,immediate=false){
     if(!modes.includes(key))throw Error('Unknown weather mode '+key)
-    for(let i=0;i<4;i++)start[i]=shared[i].value
+    for(let i=0;i<5;i++)start[i]=shared[i].value
     mode=key;blend=immediate?1:0
+    if(immediate)cover.value=key==='snow'?1:0
     update(stamp??0)
     return mode
   }
@@ -266,7 +308,7 @@ export function seasonalLight(scene,sun,rim,hemi,sunDir,dusk){
     city(map,world){city=map;blocks=world},
     get label(){return mode[0].toUpperCase()+mode.slice(1)},
     get mode(){return mode},
-    get state(){return {mode,elapsed,storm:storm.value,rain:rain.value,mist:mist.value,wetness:wetness.value,shelterFrames:drops.frames}},
+    get state(){return {mode,elapsed,storm:storm.value,rain:rain.value,mist:mist.value,wetness:wetness.value,snow:snow.value,cover:cover.value,shelterFrames:drops.frames}},
     hide:drops.hide,
     rain(renderer,camera,dirty){drops.show(renderer,camera,city,blocks,dirty)}
   }
