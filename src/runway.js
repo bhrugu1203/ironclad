@@ -3,8 +3,8 @@ import {Color,Vector3,Quaternion} from 'three'
 // Paired trusses connect the river launch to the permanent tower's
 // command deck. Each bay is both a collider and a separate demolition load.
 export const runway={x:-156,z:144,spawnZ:166,exit:16.5,lift:134,top:176,anchor:120,spacing:4.5,end:174,apron:192}
-const deck=new Color(0x111726),seam=new Color(0x070d16),trim=new Color(0x28323e)
-const ribs=new Color(0x0b121c),steel=new Color(0x505664),edges=new Color(0x92572a)
+const deck=new Color(0x2c3550),seam=new Color(0x182338),trim=new Color(0x4a5868)
+const ribs=new Color(0x2b3748),steel=new Color(0x727a8c),edges=new Color(0x92572a)
 const blue=new Color(0x53bbff),white=new Color(0xe3f6ff),amber=new Color(0xff9d28)
 const apron=new Color(0x8795a4),ribSteel=new Color(0x627383),beacon=new Color(0xe89539),glass=new Color(0x273c58)
 const siding=Array(6).fill(-4)

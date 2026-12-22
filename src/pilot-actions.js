@@ -8,7 +8,7 @@ const duration={idle:1,pulse:.244,punch:.365,cross:.435,kick:.58,uppercut:.593,p
 const combo=['punch','cross','kick','uppercut']
 const names={somersault:'Jet rebound',sweep:'Solar sweep',chest:'Core burst',salvo:'Salvo',flame:'Fire jets',dodge:'Evade',backroll:'Back roll',parry:'Riposte',lift:'Lift',carry:'Carry',throw:'Throw',airdrop:'Air drop',block:'Guard',hurt:'Hit',uppercut:'Uppercut',cross:'Cross',punch:'Jab',kick:'Kick',ko:'Offline'}
 const moveSkills=['chest','salvo','flame','sweep']
-export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,kick,knocked,rebound,interceptHit,externalFight,externalRay,externalTarget}){
+export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,kick,knocked,rebound,interceptHit,externalFight,externalRay,externalTarget,externalAim}){
  const evadeDir=new V()
  let hp=100,elapsed=0,phase=0,action='idle',stance=0,dodgeSide=1,chain=0,chainLife=0,invuln=0,parry=0
  let age=0,attackDelivered=false,clears=0,target=null,focused=false,queued=false,bruised=0,comboBonus=0
@@ -30,12 +30,19 @@ export function pilotActions({scene,camera,fx,land,trace,sound,notify,alarm,city
  // than a wrist. Bend the aim only if no nearer world surface blocks the hand.
  function sight(cameraOrigin,forward,range){
    const h=aimTrace(cameraOrigin,forward,range)
-   if(!incidents.active||h?.enemy)return h
-   const goal=assist(eye(),forward,46,focused?.89:.974)
-   if(!goal)return h
-   const delta=goal.clone().sub(cameraOrigin),len=delta.length()
-   const safe=aimTrace(cameraOrigin,delta.normalize(),len+.3,.06)
-   return safe?.enemy?safe:h
+   if(h?.enemy||h?.unit)return h
+   // Fast flyers circle quicker than anyone can track by hand, so a near miss
+   // bends onto them. The slack is an angle: it shrinks to nothing up close.
+   const goals=[]
+   if(incidents.active)goals.push(assist(eye(),forward,46,focused?.89:.974),assist(eye(),forward,170,.9965))
+   goals.push(externalAim?.(cameraOrigin,forward,Math.min(range,420)))
+   for(const goal of goals){
+     if(!goal)continue
+     const delta=goal.clone().sub(cameraOrigin),len=delta.length()
+     const safe=aimTrace(cameraOrigin,delta.normalize(),len+.3,.06)
+     if(safe?.enemy||safe?.unit)return safe
+   }
+   return h
  }
  function hit({point,dir,normal,radius,damage,type,enemy}){
    const n=normal??up

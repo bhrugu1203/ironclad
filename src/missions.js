@@ -1,18 +1,22 @@
 import * as T from 'three'
-import {lonLat} from './nyc/map.js'
+import {lonLat,place} from './nyc/map.js'
 const V=T.Vector3,UP=new V(0,1,0),DOWN=new V(0,-1,0),{sin,cos,PI,max,min,floor,random,hypot}=Math
 const at=(lon,lat,y=0)=>{const [x,z]=lonLat(lon,lat);return [x,y,z]}
+// Landmark data is written in map coordinates: metres across and along the
+// avenues. pin() turns a point into the game's world, by() an offset.
+const pin=(mx,y,mz)=>{const [x,z]=place(mx,mz);return [x,y,z]}
+const by=(p,x,y,z)=>[p[0]-z,p[1]+y,p[2]+x]
 const PLACES={
- times:at(-73.9857,40.7580),empire:[503,455,935],chrysler:[1093,332,207],one:[378,556,5505],edge:[-888,408,1005],vanderbilt:[785,440,204],tower:[-350,332,413],
- liberty:[-651,160,9098],park:at(-73.9690,40.7790),governors:at(-74.0170,40.6895),brooklyn:at(-73.9969,40.7061),battery:at(-74.0170,40.7030),downtown:at(-74.0095,40.7075)
+ times:at(-73.9857,40.7580),empire:pin(503,455,935),chrysler:pin(1093,332,207),one:pin(378,556,5505),edge:pin(-888,408,1005),vanderbilt:pin(785,440,204),tower:pin(-350,332,413),
+ liberty:pin(-651,160,9098),park:at(-73.9690,40.7790),governors:at(-74.0170,40.6895),brooklyn:at(-73.9969,40.7061),battery:at(-74.0170,40.7030),downtown:at(-74.0095,40.7075)
 }
 const lift=(p,y)=>[p[0],y,p[2]],near=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z]
 // Story missions run a list of steps. The current step is also the checkpoint.
 export const story=[
  {title:'First light',brief:'Syndicate drones are mapping Midtown. Find out why, then ground them.',start:PLACES.tower,steps:[
   {go:near(PLACES.times,0,140,0),r:60,text:'Fly to Times Square',say:'Unregistered drones over Times Square. They are not selling theater tickets.'},
-  {fight:[['drone',4]],at:near(PLACES.times,0,130,0),text:'Destroy the drones',say:'Four of them. Lead your shots.'},
-  {go:near(PLACES.empire,0,20,0),r:55,text:'Check the Empire State mast',say:'They were sending the map to a relay on the Empire State Building.'},
+  {fight:[['drone',4]],at:near(PLACES.times,0,130,0),text:'Destroy the drones',say:'Four of them. Keep them near the crosshair and I will steer the shots.'},
+  {go:by(PLACES.empire,0,20,0),r:55,text:'Check the Empire State mast',say:'They were sending the map to a relay on the Empire State Building.'},
   {fight:[['drone',6]],at:PLACES.empire,text:'Protect the mast',say:'Relay is guarded. Of course it is.'},
   {talk:['Mr. Calder. You built a very fine suit. I built a company.','Who is that?','Viktor Hale. Obsidian Holdings. The skyline is under new management.'],who:['VIKTOR HALE','ORA','VIKTOR HALE']}]},
  {title:'Foot traffic',brief:'Armed crews are pushing through Times Square with air support overhead.',start:lift(PLACES.times,170),steps:[
@@ -22,32 +26,32 @@ export const story=[
   {rescue:3,around:[260,560],time:210,text:'Carry people from the roofs to safety',say:'Three roofs, three people. Fly gently. They do not have a helmet.'},
   {fight:[['drone',7]],at:near(PLACES.times,200,190,300),text:'Clear the sky for the rescue crews',say:'Everyone is down safe. Now make some room for the helicopters.'}]},
  {title:'Package deal',brief:'Four charges are ticking on four landmarks. Disarm each one by hand.',start:PLACES.tower,steps:[
-  {collect:[near(PLACES.chrysler,0,6,0),near(PLACES.vanderbilt,0,6,0),near(PLACES.empire,0,8,0),near(PLACES.edge,0,6,0)],hold:2.2,time:150,text:'Hover at each charge to disarm it',say:'Hold still next to each charge and I will talk to it.'},
-  {fight:[['gunship',2]],at:near(PLACES.edge,0,60,0),text:'Destroy the bomb crew’s gunships',say:'Charges are cold. The crew is leaving over the river. Rude.'}]},
- {title:'Dead air',brief:'The Syndicate wants every radio in the city. The mast on the Empire State Building has to stand.',start:near(PLACES.empire,90,30,60),steps:[
-  {defend:near(PLACES.empire,0,-10,0),radius:11,hp:420,waves:[[['drone',5]],[['drone',5],['gunship',1]],[['drone',6],['gunship',2]]],text:'Defend the mast',say:'They are going for the mast, not for you. Try being more annoying.'},
+  {collect:[by(PLACES.chrysler,0,6,0),by(PLACES.vanderbilt,0,6,0),by(PLACES.empire,0,8,0),by(PLACES.edge,0,6,0)],hold:2.2,time:150,text:'Hover at each charge to disarm it',say:'Hold still next to each charge and I will talk to it.'},
+  {fight:[['gunship',2]],at:by(PLACES.edge,0,60,0),text:'Destroy the bomb crew’s gunships',say:'Charges are cold. The crew is leaving over the river. Rude.'}]},
+ {title:'Dead air',brief:'The Syndicate wants every radio in the city. The mast on the Empire State Building has to stand.',start:by(PLACES.empire,90,30,60),steps:[
+  {defend:by(PLACES.empire,0,-10,0),radius:11,hp:420,waves:[[['drone',5]],[['drone',5],['gunship',1]],[['drone',6],['gunship',2]]],text:'Defend the mast',say:'They are going for the mast, not for you. Try being more annoying.'},
   {talk:['You are expensive, Calder.','He has a point. Have you seen the repair bill?'],who:['VIKTOR HALE','ORA']}]},
  {title:'Heavy steps',brief:'Walkers have landed downtown. Stop them before they reach the bridge.',start:lift(PLACES.downtown,340),steps:[
   {fight:[['mech',3]],at:PLACES.downtown,ground:true,text:'Destroy the walkers',say:'Three walkers. Thick in front. Try above.'},
   {fight:[['mech',3],['drone',4]],at:near(PLACES.downtown,330,0,120),ground:true,text:'Stop the second landing',say:'Second drop. They brought friends.'}]},
- {title:'Night harbor',brief:'Hale’s courier is running for open water with the reactor plans. Catch up.',start:near(PLACES.one,-150,-200,150),steps:[
-  {gates:[[-500,250,5900],[-900,160,6500],[-1100,90,7200],[-900,60,7900],[-300,70,8300],[300,110,7900],[500,150,7200],[250,200,6700]],time:75,text:'Follow the courier’s trail',say:'He is fast. You are faster. Stay on the trail.'},
-  {fight:[['gunship',3],['drone',4]],at:[-150,190,7600],text:'Bring down the courier’s escort',say:'Courier is boxed in. Escort is turning around.'},
+ {title:'Night harbor',brief:'Hale’s courier is running for open water with the reactor plans. Catch up.',start:by(PLACES.one,-150,-200,150),steps:[
+  {gates:[pin(-500,250,5900),pin(-900,160,6500),pin(-1100,90,7200),pin(-900,60,7900),pin(-300,70,8300),pin(300,110,7900),pin(500,150,7200),pin(250,200,6700)],time:75,text:'Follow the courier’s trail',say:'He is fast. You are faster. Stay on the trail.'},
+  {fight:[['gunship',3],['drone',4]],at:pin(-150,190,7600),text:'Bring down the courier’s escort',say:'Courier is boxed in. Escort is turning around.'},
   {talk:['Keep the plans. I memorized them.','He built one, Rex. A suit. And something much larger.'],who:['VIKTOR HALE','ORA']}]},
  {title:'Siege',brief:'A siege robot is walking down from Central Park. Its core is the only soft part.',start:near(PLACES.park,-420,240,60),steps:[
   {fight:[['colossus',1],['drone',3]],at:PLACES.park,ground:true,text:'Bring down the siege robot',say:'Thirty-eight meters of bad ideas. Aim for the glowing chest.'},
   {fight:[['gunship',2],['mech',2]],at:PLACES.park,ground:true,text:'Clean up the escort',say:'It fell. I felt that through the satellite.'}]},
  {title:'Broken glass',brief:'Viktor Hale waits above the Statue of Liberty in a suit of his own. Finish it.',start:near(PLACES.governors,0,240,0),steps:[
-  {go:near(PLACES.liberty,0,40,0),r:120,text:'Fly to the Statue of Liberty',say:'He is just floating there. Above the statue. Subtle.'},
+  {go:by(PLACES.liberty,0,40,0),r:120,text:'Fly to the Statue of Liberty',say:'He is just floating there. Above the statue. Subtle.'},
   {talk:['You and I are the same, Calder. Two men in very good armor.','One of us pays for parking.'],who:['VIKTOR HALE','ORA']},
-  {fight:[['hale',1]],at:near(PLACES.liberty,40,50,0),text:'Defeat Viktor Hale',say:'All power is yours, Rex. Make it count.'},
+  {fight:[['hale',1]],at:by(PLACES.liberty,40,50,0),text:'Defeat Viktor Hale',say:'All power is yours, Rex. Make it count.'},
   {talk:['It is only glass and steel. There will be another.','Harbor police have him. Rex, the whole skyline has its lights on.','Come home. I will put the roof heating on.'],who:['VIKTOR HALE','ORA','ORA']}]}
 ]
 export const trials=[
- {id:'midtown',title:'Midtown crown',note:'Eight towers, one loop',gates:[near(PLACES.tower,0,30,0),near(PLACES.vanderbilt,0,28,0),near(PLACES.chrysler,0,26,0),[1050,240,700],near(PLACES.empire,0,30,0),[-150,260,1150],near(PLACES.edge,0,30,0),[-750,220,500],near(PLACES.tower,0,30,0)]},
- {id:'harbor',title:'Harbor lights',note:'Low over the water',gates:[near(PLACES.one,-240,-440,400),lift(PLACES.battery,60),[-700,40,6900],[-1000,30,7800],near(PLACES.liberty,170,-90,0),near(PLACES.liberty,0,10,190),near(PLACES.liberty,-190,-80,0),[-300,40,8100],lift(PLACES.governors,70),near(PLACES.brooklyn,0,115,0)]},
- {id:'descent',title:'Long way down',note:'From cloud level to the street',gates:[[0,1500,400],[250,1200,900],[600,900,1600],[500,640,2500],[300,430,3500],[300,330,4400],near(PLACES.one,-190,-240,0),[-250,130,6000],[-500,40,6500]]},
- {id:'grand',title:'Five borough mile',note:'Supersonic is allowed',fast:true,gates:[[-350,460,413],at(-73.9500,40.7450,420),at(-73.8740,40.7770,420),at(-73.8300,40.7000,480),at(-73.7800,40.6430,460),at(-73.9000,40.5850,380),at(-73.9780,40.5750,320),at(-74.0445,40.6100,360),near(PLACES.liberty,0,150,0),near(PLACES.one,-220,-150,0)]}
+ {id:'midtown',title:'Midtown crown',note:'Eight towers, one loop',gates:[by(PLACES.tower,0,30,0),by(PLACES.vanderbilt,0,28,0),by(PLACES.chrysler,0,26,0),pin(1050,240,700),by(PLACES.empire,0,30,0),pin(-150,260,1150),by(PLACES.edge,0,30,0),pin(-750,220,500),by(PLACES.tower,0,30,0)]},
+ {id:'harbor',title:'Harbor lights',note:'Low over the water',gates:[by(PLACES.one,-240,-440,400),lift(PLACES.battery,60),pin(-700,40,6900),pin(-1000,30,7800),by(PLACES.liberty,170,-90,0),by(PLACES.liberty,0,10,190),by(PLACES.liberty,-190,-80,0),pin(-300,40,8100),lift(PLACES.governors,70),near(PLACES.brooklyn,0,115,0)]},
+ {id:'descent',title:'Long way down',note:'From cloud level to the street',gates:[pin(0,1500,400),pin(250,1200,900),pin(600,900,1600),pin(500,640,2500),pin(300,430,3500),pin(300,330,4400),by(PLACES.one,-190,-240,0),pin(-250,130,6000),pin(-500,40,6500)]},
+ {id:'grand',title:'Five borough mile',note:'Supersonic is allowed',fast:true,gates:[pin(-350,460,413),at(-73.9500,40.7450,420),at(-73.8740,40.7770,420),at(-73.8300,40.7000,480),at(-73.7800,40.6430,460),at(-73.9000,40.5850,380),at(-73.9780,40.5750,320),at(-74.0445,40.6100,360),by(PLACES.liberty,0,150,0),by(PLACES.one,-220,-150,0)]}
 ]
 const HARD={survival:1,dogfight:1}
 export const modes={
@@ -60,7 +64,7 @@ export const medalNames=['No medal','Bronze','Silver','Gold']
 // Gold is close to a clean boosted run in the first suit.
 export function par(route){
  let len=0;for(let i=1;i<route.gates.length;i++)len+=hypot(...route.gates[i].map((n,k)=>n-route.gates[i-1][k]))
- const gold=len/(route.fast?205:91)+route.gates.length*.75
+ const gold=len/(route.fast?480:125)+route.gates.length*.75
  return {len,times:[gold*1.65,gold*1.28,gold]}
 }
 
@@ -142,7 +146,7 @@ export function makeMissions(o){
  function enter(){
   const m=run;m.age=0;m.phase=0;m.hold=0;m.index=0;gauge(null);sweep()
   if(m.kind==='story'){
-   const M=story[m.id],s=M.steps[m.step];syn.difficulty=.8+.07*m.id
+   const M=story[m.id],s=M.steps[m.step];syn.difficulty=.55+.075*m.id
    if(!m.step||m.lostHere){o.place({p:M.start,face:s.go??s.at??s.defend??s.collect?.[0]??s.gates?.[0]??PLACES.times,dusk:m.id%2===0});m.lostHere=false}
    m.clock=s.time??0
    if(s.say)ora.say(s.say,{level:2})
@@ -221,7 +225,7 @@ export function makeMissions(o){
  function call(m){
   // Alternate the emergencies and place each one near the pilot.
   const kinds=['roof','fall','bomb'],kind=kinds[m.saved<1?0:(m.calls=(m.calls??0)+1)%3];m.job=kind;sweep()
-  const c=[T.MathUtils.clamp(pos.x,-600,1500),0,T.MathUtils.clamp(pos.z,-200,2600)]
+  const c=[T.MathUtils.clamp(pos.x,-3700,-900),0,T.MathUtils.clamp(pos.z,-2400,-200)]
   if(kind==='bomb'){const node=device(),p=roof(...[c[0],c[2]],120,330);node.position.copy(p).y+=1;m.props=[{node,bomb:true,state:'wait',fuse:max(26,42-m.saved)}];ora.say('Live charge on a roof. Carry it above 700 meters.',{level:2})}
   else{
    const p=stranded(c,120,kind==='fall'?260:340);m.props=[p]

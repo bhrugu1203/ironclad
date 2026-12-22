@@ -89,3 +89,7 @@ body[data-mode=photo] #game{cursor:grab}
 }
 body.mission #hud #incidentDisplay .callout{display:none}
 @media(max-aspect-ratio:86/100){body[data-mode=home] #menu .picker{translate:0 -78px}}
+
+#reticle.lock{background:linear-gradient(var(--signal) 0 0) 0 50%/11px 3px no-repeat,linear-gradient(var(--signal) 0 0) 100% 50%/11px 3px no-repeat}
+#reticle.lock i{background:#fff}
+#hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;opacity:0;pointer-events:none;transform:translate(-50%,-50%);background:linear-gradient(45deg,#0000 calc(50% - 1.2px),#fff 0 calc(50% + 1.2px),#0000 0),linear-gradient(-45deg,#0000 calc(50% - 1.2px),#fff 0 calc(50% + 1.2px),#0000 0);-webkit-mask:radial-gradient(circle,#0000 7px,#000 8px);mask:radial-gradient(circle,#0000 7px,#000 8px)}

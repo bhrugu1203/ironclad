@@ -2,6 +2,7 @@ import * as T from 'three'
 import {optics} from './optic.js'
 import {seasonalLight} from './weather21.js'
 import {lightProbes} from './lighting.js'
+import {runway as deck} from './runway.js'
 
 // Direct sun, sky tint and haze vary in play. Rebuild PMREM only when
 // the sky or the studio lamps change (test/bake-lighting.mjs). Both probes
@@ -81,7 +82,9 @@ export async function makeView(canvas,video) {
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.055
   const rim=new T.DirectionalLight(0xa6cfff,.57);rim.position.set(1,1,-2)
   const hemi=new T.HemisphereLight(0xc4dfff,0xffdbbb,1.12)
-  scene.add(sun,sun.target,rim,hemi)
+  // Work lights for the launch tunnel, faded out again before the mouth.
+  const deckFill=new T.HemisphereLight(0xdfe9ff,0x8d7f78,0)
+  scene.add(sun,sun.target,rim,hemi,deckFill)
   const dusk={value:0}
   const weather=seasonalLight(scene,sun,rim,hemi,lightDir,dusk)
   const space={value:0},high={value:0},deepFog=new T.Color(0x0d4a4c)
@@ -301,6 +304,8 @@ export async function makeView(canvas,video) {
     }
     const nyc=scene.userData.nyc,nearRiver=nyc?nyc.nearWater(where.x,where.z)&&camera.position.y<260:Math.abs(where.z)<170
     shoreFade=T.MathUtils.clamp(shoreFade+(nearRiver?1:-1)*.03,0,1)
+    const lit=scene.userData.inTunnel?T.MathUtils.smoothstep(camera.position.z,deck.exit+6,deck.exit+45):0
+    deckFill.intensity+=(lit*4.2-deckFill.intensity)*.12
     refStrength.value=!reflections||scene.userData.inTunnel||deep?0:shoreFade
     if(refStrength.value===0)stamp=-Infinity
     else if(time<stamp||time-stamp>=1/(reflections===2?45:28)||

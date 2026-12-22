@@ -90,7 +90,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#ride').textContent.includes('Riptide'))
  await frames(15);await snap('gate')
  for(const [i,name] of ['Riptide','Skyspin','Orbit','Sundial'].entries()){
-   if(i){await page.keyboard.press('g');await frames(4)}
+   if(i){await page.keyboard.press('8');await frames(4)}
    for(let j=0;j<i;j++)await page.keyboard.press('y')
    await page.waitForFunction(n=>document.querySelector('#ride').innerText.includes(n),name)
    await page.keyboard.press('Enter')
@@ -104,7 +104,7 @@ try{
  }
  await page.keyboard.press('i');await frames(6)
  assert.equal(await page.isVisible('#ride'),false)
- await page.keyboard.press('g')
+ await page.keyboard.press('8')
  await page.waitForSelector('#ride:visible')
  await page.keyboard.press('w');await page.keyboard.down('w')
  await frames(52)

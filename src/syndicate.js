@@ -175,7 +175,7 @@ export function syndicate(scene,o){
   const goalV=new V()
   if(far)goalV.copy(to).normalize().multiplyScalar(min(speed*1.5,max(speed,d*.6)))
   else{
-   goalV.set(-to.z/flat*u.side,0,to.x/flat*u.side).multiplyScalar(speed*.62)
+   goalV.set(-to.z/flat*u.side,0,to.x/flat*u.side).multiplyScalar(speed*(drone?.26+.3*min(1.2,difficulty):.62))
    goalV.addScaledVector(to,(d-want)/d*.9);goalV.y+=sin(u.age*(drone?1.5:.7)+u.stride)*(drone?9:4)
   }
   const height=g.y+(drone?6+4*sin(u.stride):boss?3:16)
@@ -374,7 +374,13 @@ export function syndicate(scene,o){
   for(const u of alive()){const c=nearest(u,p),d=c.clone().sub(p),l=d.length();if(l>len+u.radius)continue;const a=d.dot(dir)/max(.01,l);if(a<cone)continue;const s=l*(1.6-a);if(s<score){score=s;best=c}}
   return best
  }
- return {spawn,clear,update,ray,damage,wound,target,units,alive,mid,core,
+ // The machine closest to the sight line, if the line passes near enough.
+ function aim(p,dir,len){
+  let best=null,score=1
+  for(const u of alive()){const c=nearest(u,p),d=c.clone().sub(p),l=d.length();if(l>len||l<1)continue;const off=Math.acos(T.MathUtils.clamp(d.dot(dir)/l,-1,1)),slack=.055+min(.12,u.radius*1.1/l);if(off/slack<score){score=off/slack;best=c}}
+  return best
+ }
+ return {aim,spawn,clear,update,ray,damage,wound,target,units,alive,mid,core,
   near:(p,r)=>alive().filter(u=>nearest(u,p).distanceTo(p)<r+u.radius),
   protect(p,radius,hit){objective=p?{p:p.clone(),radius,hit}:null},
   set difficulty(n){difficulty=n},get difficulty(){return difficulty},set onKill(f){onKill=f},get kills(){return kills},

@@ -145,11 +145,13 @@ async function launch(){
    recharge:inc=>{power=Math.min(1,power+inc)}})
  const externalFight=()=>!!(missions?.fighting||deckFight?.active||invasion?.active&&!invasion.won)
  const actions=pilotActions({externalFight,externalRay:(...args)=>deckFight?.ray(...args),
+  externalAim:(...args)=>syn.alive().length?syn.aim(...args):null,
   externalTarget:(...args)=>missions?.active?syn.target(...args):invasion?.target(...args),scene,camera,fx,land,trace,sound,notify,alarm:scene.userData.alarm,interceptHit:gear.intercept,
   city,hero,pos,vel,heading,lateral,eye,pressed,breakAt,debris,
   rebound:()=>flying&&!diving&&aero.spring(pos,vel,direction(yaw,0),true),
    kick:(amount,light,hold=0)=>{shake=Math.max(shake,amount);glare=Math.max(glare,light);stutter=Math.max(stutter,hold)},
   knocked:()=>{
+   setText(document.querySelector('[data-key=KeyR]'),layout.label('KeyR'))
     missions.down()
     by('retry').firstElementChild.textContent=missions.active?'Retry mission':invasion.active?'Retry invasion':actions.incidents.active?'Retry patrol':'Retry encounter'
     document.body.classList.add('knocked');powers.clear(false);gear.clear();clearKeys()
@@ -338,6 +340,20 @@ async function launch(){
    const n=blocks.damage(p,r,d,null,continuous)+nyc.damage(p,r,d)+objects+surface
    if(n){hitCount+=n;view.shadow()}
    return n+extra
+ }
+ // Full boost is not passive: the armour goes through the wall. False means
+ // the wall held, and the caller has to slide or stop.
+ function ram(hit,v,speed){
+   if(boost<=.5||!flying||diving||speed<=62||-v.dot(hit.normal)<=.35||!(hit.owner||hit.building)||power<=.06)return false
+   const p=hit.point.clone()
+   if(!breakAt(p,5.4,v.clone(),true))return false
+   vel.multiplyScalar(.93);power=Math.max(0,power-.012)
+   if(ramDelay<=0){
+     debris.breach(p,v);fx.wave(p,6);sound.impact(true,'breach')
+     shake=Math.max(shake,.15);glare=Math.max(glare,.22);ramDelay=.16
+     if(actions.incidents.active)actions.incidents.area(p,8,60*kit.damage,v,'slam')
+   }
+   return true
  }
  function clearMotion(){
    powers.clear(false);acro.reset();boostLift=flightAngle=roofTone=0;rush=rushTime=0;sonic=false
@@ -902,11 +918,14 @@ async function launch(){
    aero.trim(dt,!forward&&!climb&&!side&&!burning&&!lmb&&!rmb&&!actions.busy,skid,vel,lateral,heading,flying&&!diving)
    if(!wasBoost&&burning&&!aero.dash&&opening<.6)aero.ignition(pos,heading,vel,suit?kit.color:null)
    wasBoost=burning
-   const straight=burning&&forward>0&&!side&&!gear.latched&&!acro.name&&!actions.busy&&!invasion.active&&!course.active
+   const straight=burning&&forward>0&&!side&&!gear.latched&&!acro.name&&!actions.busy&&!invasion.active&&(!course.active||missions.active)
    rushTime=straight?rushTime+dt:0
    const headroom=2.2+5.2*T.MathUtils.smoothstep(pos.y-Math.max(0,land.ground(pos.x,pos.z)),90,420)
    rush=damp(rush,rushTime>1.4?1:0,rushTime>1.4?.75:2.6,dt)
-   power=clamp(power+(burning?-kit.charge*(1-.92*rush):.245)*dt,0,1)
+   // A straight run settles into an efficient burn, so an emptied reactor can
+   // still work back up to full speed.
+   const settled=Math.max(rush,.85*T.MathUtils.smoothstep(rushTime,.1,1.2))
+   power=clamp(power+(burning?-kit.charge*(1-.92*settled):.245)*dt,0,1)
    const mach=vel.length()/343
    if(!sonic&&mach>1){
      sonic=true;fx.wave(eye(),26);shake=Math.max(shake,.24);glare=Math.max(glare,.22)
@@ -914,7 +933,7 @@ async function launch(){
    }else if(mach<.86)sonic=false
    if(suit===1&&flying&&!burning&&vel.length()>32)power=Math.min(1,power+.44*dt)
    if(power===0)lockedOut=true
-   if(power>.28)lockedOut=false
+   if(power>.4)lockedOut=false
    boost=damp(boost,+burning,burning?9:5,dt)
    turn=damp(turn,0,7,dt)
    bank=damp(bank,(turn-side*.39+look*.37)*(flying?1:.18),7,dt)
@@ -932,6 +951,12 @@ async function launch(){
        dest.addScaledVector(heading,extra*kit.carry)
        wingCarry=extra>3
      }
+   }
+   // Boosting down the launch tunnel holds the centre line, clear of the ribs.
+   if(burning&&scene.userData.inTunnel&&Math.cos(yaw)>.8&&climb<=0){
+     const high=pos.y-deck.top-2.6
+     dest.x+=clamp((deck.x-pos.x)*5,-14,14)
+     if(high>0)dest.y=Math.min(dest.y,-Math.min(16,high*7))
    }
    actions.move(dest,dt)
    if(gear.latched&&(!flying||diving||acro.name||actions.holding||actions.busy&&!actions.rangedFire))gear.release()
@@ -964,17 +989,8 @@ async function launch(){
      // The capsule still slides along the tangent even with boost held.
      // Full boost is not passive: the armour goes through the wall.
      if(!impact)pos.add(delta)
-     else if(boost>.5&&flying&&!diving&&len/dt>62&&-v.dot(impact.normal)>.35&&(impact.owner||impact.building)&&power>.06){
-       pos.addScaledVector(v,Math.max(0,impact.distance-.01))
-       const p=impact.point.clone()
-       breakAt(p,5.4,v.clone(),true)
-       vel.multiplyScalar(.93);power=Math.max(0,power-.012)
-       if(ramDelay<=0){
-         debris.breach(p,v);fx.wave(p,6);sound.impact(true,'breach')
-         shake=Math.max(shake,.15);glare=Math.max(glare,.22);ramDelay=.16
-         if(actions.incidents.active)actions.incidents.area(p,8,60*kit.damage,v,'slam')
-       }
-     }else{
+     else if(ram(impact,v,len/dt))pos.addScaledVector(v,Math.max(0,impact.distance-.01))
+     else{
        const moved=Math.max(0,impact.distance-.009)
        pos.addScaledVector(v,moved)
        if(impact.normal.y>.7&&vel.y<0){
@@ -1002,15 +1018,30 @@ async function launch(){
            wallKick(side)
          }
        }
-       const slide=vel.clone().multiplyScalar(dt*(1-Math.min(1,moved/len)))
-       if(slide.lengthSq()>.000001){
-         const travel=slide.length(),d=slide.normalize()
+       // A corner or a wall meeting a ceiling gives several contacts in one
+       // frame. Resolve them in turn, then follow the crease between them.
+       let left=dt*(1-Math.min(1,moved/len)),last=n
+       for(let k=0;k<3&&left>1e-5;k++){
+         const d=vel.clone(),speed=d.length(),travel=speed*left
+         if(travel*travel<.000001)break
+         d.divideScalar(speed)
          let edge=null
          for(const y of [.39,.975,1.56]){
            const hit=trace(pos.clone().addScaledVector(up,y),d,travel,.38,false,true)
            if(hit&&(!edge||hit.distance<edge.distance))edge=hit
          }
-         pos.addScaledVector(d,edge?Math.max(0,edge.distance-.008):travel)
+         const go=edge?Math.max(0,edge.distance-.008):travel
+         pos.addScaledVector(d,go)
+         if(!edge||ram(edge,d,speed))break
+         left*=1-Math.min(1,go/travel)
+         const m=edge.normal
+         vel.addScaledVector(m,-Math.min(0,vel.dot(m)))
+         if(vel.dot(last)<0){
+           const crease=last.clone().cross(m)
+           if(crease.lengthSq()<1e-4){vel.set(0,0,0);break}
+           crease.normalize();vel.copy(crease.multiplyScalar(vel.dot(crease)))
+         }
+         last=m
        }
      }
    }
@@ -1383,6 +1414,7 @@ async function launch(){
      sound.impact()
      shake=Math.max(shake,laser?.009:.037)
    }
+   if(hit?.enemy||hit?.unit)by('hitmark').animate([{opacity:1,transform:'translate(-50%,-50%) scale(.8)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.25)'}],{duration:210,easing:'ease-out'})
    shotDelay=rotary?.073:laser?.092:.151
  }
  function setText(el,text){
@@ -1407,6 +1439,7 @@ async function launch(){
    setText(by('rift').lastElementChild,ruptureCD>0?ruptureCD.toFixed(1):layout.label('KeyX'))
    scene.userData.speedLines=boost*boost*(1+.6*rush);chartDial.update(dt,pos,yaw,missions.goal);by('flash').style.opacity=glare
    by('reticle').style.opacity=String((1-plantView)*(1-orbit)*(1-tracking*(1-Math.max(aim,fire))))
+   if(actions.incidents.active||externalFight()){const s=actions.sight(camera.position,heading,420);by('reticle').classList.toggle('lock',!!(s?.enemy||s?.unit))}else by('reticle').classList.remove('lock')
    by('reticle').style.transform='translate(-50%,-50%) scale('+(1-.34*aim)+')'
  }
  const meter=by('meter19')

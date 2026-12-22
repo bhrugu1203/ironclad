@@ -139,7 +139,7 @@ export function midway(parent,hitbox){
   }
   b(X,13.3,Z,34,5.7,2.1,navy)
   hitbox(X,13.3,Z,34,5.7,2.1,'gate')
-  sign(X,13.4,Z+1.09,29,4.32,'NORTHSTAR PIER','#102d43')
+  sign(X,13.4,Z+1.09,29,4.32,'CONEY PIER','#102d43')
   for(const y of [10.45,16.22]){
     b(X,y,Z,35,.46,2.45,gold)
     for(let k=-20;k<=20;k++)orb(X+k*.765,y,Z+1.24,.15,light,true)

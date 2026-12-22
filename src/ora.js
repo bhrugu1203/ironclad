@@ -26,7 +26,7 @@ export const tips=[
  'Hold Shift to boost. Straight boost keeps climbing past the speed of sound.',
  'Every suit has its own signature power. Press F to use it.',
  'Hold Q just before a hit lands to parry it.',
- 'Press E in the air to dive and break the street below.',
+ 'Press T in the air to dive and break the street below.',
  'Punches, blasts and falling towers all count against Syndicate crews.',
  'Upgrades belong to one suit. Pick a favorite.',
  'The glowing chest of a siege robot takes more than double damage.',
@@ -59,12 +59,12 @@ export function makeOra({el,sound,label=c=>c}){
  }
  function hush(){queue=[];left=0;level=0;el.hidden=true}
  const lesson=[
-  ['Good evening, Rex. Let us check the suit. Hold '+label('KeyW')+' and '+label('ShiftLeft')+' to launch.',s=>s.flying&&s.speed>25],
+  ['Good evening, Rex. Let us check the suit. Hold '+label('KeyW')+' and '+label('ShiftLeft').replace(/^(Shift|Control|Alt)(Left|Right)$/,'$1')+' to launch.',s=>s.flying&&s.speed>25],
   ['Smooth. Look with the mouse, climb with Space, sink with C.',s=>s.alt>150||s.age>9],
   ['Now keep Shift held and go straight. I want a big number.',s=>s.speed>90],
   ['Good. Click for palm blasters. Aim at something ugly.',s=>s.firing],
-  ['Press F for the signature power. Every suit has a different one.',s=>s.power],
-  ['E in the air dives into the street. The street loses.',s=>s.slam||s.age>14],
+  ['Press '+label('Signature')+' for the signature power. Every suit has a different one.',s=>s.power],
+  [label('KeyE')+' in the air dives into the street. The street loses.',s=>s.slam||s.age>14],
   ['That is the tour. Missions are in the menu. The city is all yours.',s=>s.age>4]
  ]
  function teach(done){script=lesson;step=0;held=0;onDone=done;say(script[0][0],{level:2,hold:60})}
