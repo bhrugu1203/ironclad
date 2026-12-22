@@ -97,6 +97,7 @@ async function launch(){
  let lighting=null
  function setLighting(value){
    lighting=value
+   scene.userData.workshopSunset=value!==false
    const sunset=lighting??launchAssist
    view.sunset(sunset)
    const label=lighting==null?'Auto':sunset?'Sunset':'Day'

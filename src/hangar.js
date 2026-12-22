@@ -108,31 +108,35 @@ function plaque(i,name,color,plate){
   mesh.position.set(0,-.153,.951)
   return mesh
 }
-// The workshop's great arched window, with Manhattan at blue hour behind it.
+// Two offline renders of the playable city, taken outside Calder Tower.
+// Reuse the same geometry for every carousel position and deck reflection.
 function skyline(){
+  const atlas=key=>{
+    const tex=new T.TextureLoader().load(document.getElementById('vista-'+key).textContent)
+    tex.colorSpace=T.SRGBColorSpace
+    return {value:tex}
+  }
   const mesh=new T.Mesh(new T.PlaneGeometry(7.1,8.2),new T.ShaderMaterial({
+    uniforms:{dayView:atlas('day'),lateView:atlas('sunset'),mixLight:{value:1},clock:{value:0}},
     vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec2 p;
-    float h(float n){return fract(sin(n*91.7)*4375.5);}
-    float h2(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*4375.5);}
+    uniform sampler2D dayView,lateView;
+    uniform float mixLight,clock;
     void main(){
       float R=3.4,spring=.65;vec2 q=vec2(p.x,p.y-spring);
       float d=q.y>0.?length(q)-R:abs(q.x)-R;
       if(d>.12)discard;
-      float y=p.y+4.1;
-      vec3 c=mix(vec3(1.05,.42,.2),vec3(.2,.17,.3),smoothstep(.8,3.8,y));
-      c=mix(c,vec3(.03,.045,.1),smoothstep(3.2,7.6,y));
-      for(int i=0;i<3;i++){
-        float f=float(i),w=.62-.13*f,n=floor(p.x/w+f*7.3),u=fract(p.x/w+f*7.3);
-        float t=1.1+h(n+f*31.)*(3.3-.75*f)+(1.-abs(p.x)/3.6)*.7;
-        float edge=.04+.1*h(n*3.1+f),step1=t*.8;
-        bool in1=y<step1&&u>edge&&u<1.-edge,in2=y<t&&u>edge+.16&&u<.84-edge,spire=h(n*5.+f)>.6&&abs(u-.5)<.025&&y<t+.5;
-        if(in1||in2||spire){
-          vec2 k=vec2(floor(u*w/.045),floor(y/.062));
-          float lit=step(.74+.12*h(n*2.+f),h2(k+n*17.+f*5.))*(.35+.65*h2(k*1.7+f))*step(.3,fract(y/.062))*step(.25,fract(u*w/.045));
-          c=mix(vec3(.075,.05,.06),vec3(.025,.022,.032),f*.5)+(spire&&!in2?0.:lit)*vec3(1.1,.72,.36)*(.35+.25*f);
-        }
-      }
+      vec2 uv=vec2(.551+p.x*.126,(p.y+4.20)*.119);
+      vec3 c=mix(texture2D(dayView,uv).rgb,texture2D(lateView,uv).rgb,mixLight);
+      c*=mix(vec3(.62,.72,.78),vec3(.77,.69,.85),mixLight);
+      // Top and sides of the pane catch the warm lamps over the workstations.
+      c+=vec3(.18,.11,.065)*exp(min(0.,d*6.));
+      c*=.76+.24*smoothstep(-4.,-1.7,p.y);
+      vec2 beacon=vec2(fract(clock*.022+.66),.477+.014*sin(clock*.075));
+      float r=distance(uv,beacon);
+      float pulse=pow(max(0.,cos(clock*4.)),18.);
+      c+=vec3(2.,.36,.08)*(.09+pulse)*exp(-r*391.);
+      c+=vec3(1.,.93,.81)*.37*exp(-distance(uv,beacon-vec2(.006,0.))*643.);
       float bar=step(abs(abs(p.x)-1.13),.035)+step(abs(q.y),.05)+step(abs(q.y+2.1),.035);
       if(q.y>0.){float a=atan(q.y,q.x)/3.14159*7.;bar=step(abs(fract(a)-.5),.014*7./max(.7,length(q)))*step(1.2,length(q))+step(abs(length(q)-1.2),.035)+step(q.y,.05);}
       if(bar>.5||d>-.05)c=vec3(.03,.026,.022);
@@ -285,7 +289,8 @@ export function hangar(world,hero,suits){
       box(alloy,x+s*.101,-.323,-1,.013,.011,12.95)
     }
   }
-  rail.add(bake(),skyline())
+  const windowView=skyline()
+  rail.add(bake(),windowView)
   // Common hardware for each service cradle.
   drum(black,-.194,.875,.3)
   drum(tile,-.059,.827,.103)
@@ -415,6 +420,11 @@ export function hangar(world,hero,suits){
     const w=innerWidth,h=innerHeight,ratio=w/h,mobile=ratio<=.86,portrait=ratio<=1.075
     const layout=Math.abs(+expanded-pull)>0||w!==oldWidth||h!==oldHeight
     const motion=station.switching||layout||Math.abs(close-priorZoom)>.0005
+    const glass=windowView.material.uniforms
+    glass.clock.value=reduced?.matches?0:t
+    const sunset=world.userData.workshopSunset!==false
+    glass.mixLight.value=lerp(glass.mixLight.value,+sunset,reduced?.matches?1:1-Math.exp(-dt*6))
+    edge.color.setHex(sunset?0xffc7a1:0xc2e6ff)
     floor.tick(t,motion,close<.45)
     oldWidth=w;oldHeight=h;priorZoom=close
     pull=reduced?.matches?+expanded:clamp(pull+(expanded?1:-1)*dt/.69,0,1)
