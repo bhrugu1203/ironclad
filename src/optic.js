@@ -35,6 +35,15 @@ export function optics(renderer){
  void main(){
    vec3 c=texture2D(src,v).rgb;
    float z=zAt(v),angle=6.28*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   // A short radial shutter at the outer edges. Leave the armor and aim point sharp.
+   if(speedLines>.02&&z>7.){
+     vec2 rel=v-.5;
+     float force=smoothstep(.18,.59,length(rel))*min(speedLines,1.55);
+     vec2 stepUV=rel*(.0056*force);
+     vec3 trail=c;
+     for(int tap=1;tap<6;tap++)trail+=texture2D(src,v-stepUV*float(tap)).rgb;
+     c=trail/6.;
+   }
    if(contactOn&&z<160.){
      float occlusion=0.;
      float rng=min(2.4,.15+z*.055);

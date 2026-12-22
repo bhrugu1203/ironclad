@@ -20,6 +20,7 @@ export const actionsList=[
  ['Tab','Focus target','Tab'],
  ['KeyI','Return to tower','KeyI'],
  ['KeyG','Coney Pier','Digit8'],
+ ['Chart','Recovery map','Digit0'],
  ['Photo','Photo mode','Digit9'],
  ['KeyR','Restart','Backspace']
 ]

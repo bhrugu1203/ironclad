@@ -26,6 +26,7 @@ export const contracts=[
  ['cars','Wreck 15 cars',15],['missions','Finish 2 missions',2],['air','Down 10 drones or gunships',10],['trials','Finish a time trial',1]
 ]
 export const achievements=[
+ ['recovery','Full inventory','Recover all 12 Calder components in free flight','components',12,1200],
  ['first','First blood','Defeat a Syndicate fighter','defeats',1,100],
  ['fifty','Street sweeper','Defeat 50 fighters','defeats',50,500],
  ['five','No sleep','Defeat 500 fighters','defeats',500,2500],
@@ -113,7 +114,7 @@ export function makeCareer({enabled=true,stats,toast=()=>{},changed=()=>{},day=t
   if(data.daily?.day!==d){data.daily={day:d,have:[0,0,0],paid:[false,false,false]};touch()}
   return contractsFor(d).map(([key,title,limit],i)=>({key,title,limit,have:Math.min(limit,data.daily.have[i]),paid:data.daily.paid[i]}))
  }
- const rates={defeats:[25,15],waves:[80,50],collapses:[40,15],cars:[2,1],km:[6,3],rescues:[120,90],gates:[4,2],air:[10,10]}
+ const rates={components:[120,150],defeats:[25,15],waves:[80,50],collapses:[40,15],cars:[2,1],km:[6,3],rescues:[120,90],gates:[4,2],air:[10,10]}
  function count(key,n=1){
   if(!(n>0))return
   data.count[key]=(data.count[key]??0)+n

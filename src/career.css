@@ -93,3 +93,40 @@ body.mission #hud #incidentDisplay .callout{display:none}
 #reticle.lock{background:linear-gradient(var(--signal) 0 0) 0 50%/11px 3px no-repeat,linear-gradient(var(--signal) 0 0) 100% 50%/11px 3px no-repeat}
 #reticle.lock i{background:#fff}
 #hitmark{position:absolute;left:50%;top:50%;width:30px;height:30px;opacity:0;pointer-events:none;transform:translate(-50%,-50%);background:linear-gradient(45deg,#0000 calc(50% - 1.2px),#fff 0 calc(50% + 1.2px),#0000 0),linear-gradient(-45deg,#0000 calc(50% - 1.2px),#fff 0 calc(50% + 1.2px),#0000 0);-webkit-mask:radial-gradient(circle,#0000 7px,#000 8px);mask:radial-gradient(circle,#0000 7px,#000 8px)}
+
+#openChart{pointer-events:auto;cursor:pointer;margin-top:6px;font:700 13px Display;color:#adfbe3;background:#101917de;border:1px solid #adfbe35c;border-radius:4px;padding:5px 9px;white-space:nowrap}
+#partPin{position:absolute;transform:translate(-50%,-50%);font:700 14px Display;background:#061917dc;border-left:3px solid #93f8d3;padding:7px 10px;color:#baffee;text-shadow:none;white-space:nowrap;pointer-events:none}
+#airChart{padding:0;margin:auto;width:min(990px,94vw);max-width:none;border:1px solid #dbe5db4d;border-radius:9px;color:#f4efe6;background:#151716;box-shadow:0 30px 100px #0009;font:500 15px Type,Arial,sans-serif}
+#airChart::backdrop{background:#060909c9;backdrop-filter:blur(7px)}
+#airChart header,#airChart button{display:flex;align-items:center;gap:16px}
+#airChart header{position:static;pointer-events:auto;justify-content:flex-start;padding:18px 24px;border-bottom:1px solid #ffffff26}
+#airChart h2{font:700 34px/1 Display;margin:5px 0 0}
+#airChart header small{font:bold 11px Type;letter-spacing:2px;color:#83dabd}
+#airChart header strong{margin-left:auto;font:700 24px Display;color:#ffc629}
+#airChart button{cursor:pointer;font:700 18px Display;background:transparent;border:none;color:inherit;text-align:left;padding:10px;width:100%}
+#airChart button:hover,#airChart button:focus-visible,#airChart button[aria-pressed=true]{background:#293730;color:#abffe2}
+#airChart header button{width:auto;font-size:30px}
+#airChart section{display:grid;grid-template-columns:56% 44%;height:min(630px,69dvh)}
+.chartList{min-height:0;display:flex;flex-direction:column}
+#airChart p{line-height:1.45;padding:15px 21px;margin:0;color:#c4c5bf;font-size:14px}
+#airChart b{color:#ffcb45}
+#airChart .stops{overflow:auto;touch-action:pan-y;padding:0 12px 15px}
+#airChart .stops button{border-top:1px solid #ffffff1c}
+#airChart .stops b{margin-left:auto;font-size:15px}
+#airChart i{font:700 13px Type;color:#9ceacc}
+#airChart .stops small{display:block;font:500 12px Type;margin-top:3px;color:#b5bbb7}
+.chartMap{position:relative;min-height:0;background:#102731}
+.chartMap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.chartMap small{position:absolute;left:8px;bottom:6px;font:11px Arial;color:#fff}
+@media(max-width:660px) and (orientation:portrait){
+ #airChart section{grid-template-columns:1fr;grid-template-rows:52% 48%;height:76dvh}
+ #airChart header{padding:9px 14px}#airChart h2{font-size:25px}#airChart header small{font-size:9px}
+ #airChart p{padding:8px 14px;font-size:12px}
+}
+@media(max-height:550px){#airChart header{padding:5px 14px}#airChart h2{font-size:22px}#airChart p{font-size:12px;padding:6px 10px}}
+
+#airChart .stops button:focus-visible{outline:2px solid var(--taxi);outline-offset:-3px}
+#airChart .stops button[aria-pressed=true]{border-left:3px solid var(--taxi)}
+#airChart header button{border:1px solid #ffffff57;border-radius:4px;padding:3px 11px}
+#partPin{max-width:35vw;text-align:center;white-space:normal}
+@media(max-width:700px){#partPin{font-size:11px}#openChart{font-size:11px;padding:4px}}

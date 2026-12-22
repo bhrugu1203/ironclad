@@ -19,6 +19,12 @@ IRONCLAD is a modified version of [AEGIS](https://github.com/Mnilax/aegis) by [M
 - Its own look: New York street-sign menus and helmet display, a new wordmark, and a hangar over the Manhattan skyline
 - A new keyboard layout that can be remapped in Settings
 
+## Recovery flights
+
+Press **0** in free flight or tap **Map** under the radar. Select a numbered signal to track a missing Calder component. The HUD shows the horizontal direction, distance and target altitude. Fly within 19 m of the green core to recover it. The city keeps all 12 discoveries in your career save.
+
+Each part pays 120 XP and 150 credits once. Find all twelve for the **Full inventory** achievement and a 1,200-credit bonus. Select a tracked location again to clear the route. Recovered sites stay available for sightseeing.
+
 ## Controls
 
 | Key | Action | Key | Action |

@@ -1,3 +1,4 @@
+import {recovery as makeRecoveryMap} from './nyc/recovery.js'
 import {LIMITS,inCore} from './nyc/map.js'
 import {decodeMap,newYork} from './nyc/city.js'
 import {radar} from './nyc/radar.js'
@@ -567,6 +568,7 @@ async function launch(){
    }
  }
  {const fell=scene.userData.onCollapse;scene.userData.onCollapse=(p,w,phase)=>{fell?.(p,w,phase);if(phase==='release'&&mode==='play')ora.cue('wreck',{gap:35})}}
+ const chartUI=makeRecoveryMap({scene,camera,pos,nyc,career,hud:by("hud"),pause,resume:()=>play(),layout,sound,ora})
  const manual=makeManual({mode:()=>mode,pause,play,click:()=>sound.click(),alive:()=>!actions.dead})
  const gallery=mountView(by('gallery').parentNode,{onChange:({view})=>{overview(view==='list');sound.click()}})
  const fullscreen=mountExpand(by('full').parentNode,{onChange:async({expanded})=>{
@@ -690,6 +692,10 @@ async function launch(){
  addEventListener('blur',()=>{clearKeys();pause()})
  addEventListener('contextmenu',e=>e.preventDefault())
  addEventListener('keydown',e=>{
+   if(chartUI.visible){
+     if(e.code===layout.key('Chart')&&!e.repeat)document.querySelector('#airChart [data-close]').click()
+     return
+   }
    let k=mode==='play'&&!actions.dead&&!pier.riding&&!options.visible&&!stats.open&&!panels.open&&!by('guide').open?layout.press(e):e.code
    if(photo.key(e,true))return
    if(panels.open)return
@@ -747,6 +753,7 @@ async function launch(){
      e.preventDefault();recallTower();return
    }
    keys.add(k)
+   if(k==='Chart'){keys.delete(k);if(freeRoam())chartUI.open();else notify('Map available in free flight',1.6);return}
    if(k==='Photo'){keys.delete(k);openPhoto();return}
    if(k==='Signature'){powers.fire();usedPower=true;return}
    if(k==='Digit5'){gear.shield();return}
@@ -1437,7 +1444,7 @@ async function launch(){
    setText(by('burst').lastElementChild,shockCD>0?shockCD.toFixed(1):layout.label('KeyQ'))
    by('rift').classList.toggle('hot',!!rupture)
    setText(by('rift').lastElementChild,ruptureCD>0?ruptureCD.toFixed(1):layout.label('KeyX'))
-   scene.userData.speedLines=boost*boost*(1+.6*rush);chartDial.update(dt,pos,yaw,missions.goal);by('flash').style.opacity=glare
+   scene.userData.speedLines=boost*boost*(1+.6*rush);chartUI.update(dt,freeRoam()&&!pier.riding&&!deckFight.active);chartDial.update(dt,pos,yaw,missions.goal??chartUI.goal);by('flash').style.opacity=glare
    by('reticle').style.opacity=String((1-plantView)*(1-orbit)*(1-tracking*(1-Math.max(aim,fire))))
    if(actions.incidents.active||externalFight()){const s=actions.sight(camera.position,heading,420);by('reticle').classList.toggle('lock',!!(s?.enemy||s?.unit))}else by('reticle').classList.remove('lock')
    by('reticle').style.transform='translate(-50%,-50%) scale('+(1-.34*aim)+')'
@@ -1580,7 +1587,7 @@ async function launch(){
    if(!stepping)requestAnimationFrame(frame)
  }
  addEventListener('resize',()=>{if(mode==='pause')view.render(time,pos)})
- if(DEBUG)window.pilot={career,edge,DOCK,get submerged(){return submerged},missions,syn,ora,photo,panels,startMission,retryMission,openPhoto,powers,layout,nyc,preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
+ if(DEBUG)window.pilot={chartUI,career,edge,DOCK,get submerged(){return submerged},missions,syn,ora,photo,panels,startMission,retryMission,openPhoto,powers,layout,nyc,preflight,touch,carrier,deckFight,invasion,visitMeridian,sound,options,pad,fx,projectiles,works30,pier,stats,acro,bay,port,actions,setSuit,city,crowd,aero,menu,land,blocks,debris,hero,view,course,keys,pos,vel,reset,trace,breakAt,play,pause,pose,motion,cameraFrame,shoot,step(sec){frame(prev+sec*1000)},
   look(a,b){yaw=a;pitch=b},dress(n){const m=mode;mode='home';setSuit(n,true);mode=m}, setFly(v){flying=v},state:()=>({mode,rush,suit,dusk:view.dusk,wingCarry,launchAssist,kneel,flare,brace,glideAge,glidePose,glidePrep,glideSide,combat:actions.stats(),equipment:gear.stats(),hitCount,drift:aero.drift,roll:aero.roll,flip:aero.flip,spring:aero.rebound,arrest:aero.settle,brakeAge:aero.phase,carve:aero.carve,slip:aero.slip,surge:aero.front.gain,maneuver:acro.name||aero.label,position:pos.toArray(),speed:vel.length(),flying,landed,power,boost,shockCD,time,yaw,pitch,scale,lastfps,render:{...scene.userData.frameInfo},mem:{...view.renderer.info.memory}})}
  if(!stepping)requestAnimationFrame(frame)
 }
